@@ -2,7 +2,8 @@ import 'dotenv/config';
 import { createServer } from 'http';
 import express from 'express';
 import path from 'path';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import {
   GoogleGenAI,
   ThinkingLevel,
@@ -377,6 +378,56 @@ async function generateLowCostSpeech(params: {
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
+
+  // Owner-only draft course. The private source pack is supplied by environment,
+  // never by the public repository, public static assets, or a query-string key.
+  const lessonKey = process.env.AHOJ_LESSON_KEY ?? '';
+  let lessonPack: Buffer | null = null;
+  let lessonJson: string | null = null;
+  try {
+    const n = Number(process.env.AHOJ_LESSON_PACK_COUNT);
+    if (lessonKey.length >= 20 && Number.isInteger(n) && n > 0 && n <= 50) {
+      const encoded = Array.from({ length: n }, (_, i) => process.env['AHOJ_LESSON_PACK_' + i] ?? '').join('');
+      const candidate = Buffer.from(encoded, 'base64');
+      const digest = createHash('sha256').update(candidate).digest('hex');
+      if (digest !== process.env.AHOJ_LESSON_PACK_SHA256) throw Error('Pack checksum mismatch');
+      const json = gunzipSync(candidate, { maxOutputLength: 16 * 1024 * 1024 }).toString('utf8');
+      const data = JSON.parse(json);
+      if (data.schema !== 'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP' ||
+          data.lessons?.length !== 426 || data.modules?.length !== 71 ||
+          data.audio_queue?.length !== 3756 ||
+          data.lessons.reduce((sum: number, l: { exercises: unknown[] }) => sum + l.exercises.length, 0) !== 4032) {
+        throw Error('Pack contract mismatch');
+      }
+      lessonPack = candidate; lessonJson = json;
+    }
+  } catch { console.error('Private lesson pack unavailable: checksum or schema validation failed'); }
+  const isLessonKey = (value: unknown) => {
+    if (!lessonKey || typeof value !== 'string' || value.length > 256) return false;
+    const a = Buffer.from(lessonKey), b = Buffer.from(value);
+    return a.length === b.length && timingSafeEqual(a, b);
+  };
+  app.post('/api/private-lessons/unlock', (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (!lessonPack) { res.status(503).json({ error: 'Pack unavailable' }); return; }
+    if (!isLessonKey(req.body?.key)) { res.status(401).json({ error: 'Invalid key' }); return; }
+    res.cookie('ahoj_private_course', lessonKey, {
+      httpOnly: true, secure: true, sameSite: 'strict', maxAge: 30 * 86400000,
+      path: '/api/private-lessons',
+    });
+    res.json({ ok: true });
+  });
+  app.get('/api/private-lessons/pack', (req, res) => {
+    res.set('Cache-Control', 'private, no-store').vary('Cookie').vary('Accept-Encoding');
+    if (!lessonPack || !lessonJson) { res.status(503).json({ error: 'Pack unavailable' }); return; }
+    const prefix = 'ahoj_private_course=';
+    const cookie = (req.headers.cookie ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
+    if (!isLessonKey(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Owner access required' }); return; }
+    res.type('application/json');
+    if (req.acceptsEncodings('gzip') === 'gzip') { res.set('Content-Encoding', 'gzip').send(lessonPack); }
+    else { res.send(lessonJson); }
+  });
+
 
   app.get('/api/health', (_req, res) => {
     res.json({
