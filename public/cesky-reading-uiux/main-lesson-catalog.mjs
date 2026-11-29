@@ -1,5 +1,5 @@
 import {inspectLessonPack} from './lesson-data-adapter.mjs?v=mic2';
-import {mountPrivateLesson} from './private-lesson-ui.mjs?v=mic2';
+import {mountPrivateLesson} from './private-lesson-ui.mjs?v=mic3';
 let pack=null, runner=null, pending=null, level='A0', moduleId=null, lessonByModule=new Map();
 const levels=['A0','A1','A2','B1','B2'];
 const element=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node};

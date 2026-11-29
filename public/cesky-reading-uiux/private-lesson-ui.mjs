@@ -32,6 +32,8 @@ export function mountPrivateLesson(root=document.body,{showLaunch=true}={}){
  function delayed(fn){busy=true;timer=setTimeout(()=>{busy=false;fn()},650)}
  // One capture owner at a time. Safari cannot pass a MediaStreamTrack to SpeechRecognition.
  // Native recognition has event status only; real amplitude is measured separately there.
+ // Display-only sensitivity. Raw samples and STT input are never amplified.
+function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?rms:0,0.000001));return {db,level:Math.max(0,Math.min(1,(db+80)/50))}}
  function clearWatchdog(){clearTimeout(watchdog);watchdog=0}
  function activeMic(on){const b=dock?.querySelector('.round-mic');if(b){if(on)b.setAttribute('data-active','true');else b.removeAttribute('data-active');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Микрофон зогсоох':'Микрофон')}}
  function meterIdle(label){if(!speech)return;speech.meterLabel.textContent=label;speech.bars.forEach(b=>b.style.height='3px');speech.meter.dataset.mode='idle'}
@@ -54,10 +56,10 @@ export function mountPrivateLesson(root=document.body,{showLaunch=true}={}){
    await resumed;if(!live())throw Error('cancelled');if(ctx.state!=='running')throw Error('Дууны хөдөлгүүр түр зогссон');
    const track=stream.getAudioTracks()[0];if(!track||track.readyState!=='live')throw Error('Микрофоны дохио байхгүй');
    media=stream;audioContext=ctx;
-   const analyser=ctx.createAnalyser();analyser.fftSize=1024;ctx.createMediaStreamSource(stream).connect(analyser);
+   const analyser=ctx.createAnalyser();analyser.fftSize=1024;const source=ctx.createMediaStreamSource(stream);const silent=ctx.createGain();silent.gain.value=0;source.connect(analyser);analyser.connect(silent);silent.connect(ctx.destination);
    const values=new Float32Array(analyser.fftSize);let smooth=0,last=0,history=Array(current.bars.length).fill(0);
    current.meter.dataset.mode='real';current.meterLabel.textContent=mode==='test'?'Бодит дууны түвшин · яриад үз':'Микрофоны бодит дохио';
-   const tick=(now=performance.now())=>{if(!live())return;if(now-last>=45){last=now;analyser.getFloatTimeDomainData(values);let sum=0;for(const v of values)sum+=v*v;const rms=Math.sqrt(sum/values.length);const level=Math.max(0,Math.min(1,(20*Math.log10(Math.max(rms,0.000001))+55)/50));smooth=.64*smooth+.36*level;history.push(smooth);history.shift();for(let i=0;i<history.length;i++)current.bars[i].style.height=(3+31*history[i]).toFixed(1)+'px';current.meterLabel.textContent=track.muted?'Микрофоны урсгал түр хаагдсан':(mode==='test'?'Бодит дууны түвшин · ':'Бодит дохио · ')+Math.round(smooth*100)+'%';}meterFrame=requestAnimationFrame(tick)};tick();
+   const tick=(now=performance.now())=>{if(!live())return;if(now-last>=45){last=now;analyser.getFloatTimeDomainData(values);let sum=0;for(const v of values)sum+=v*v;const rms=Math.sqrt(sum/values.length);const {db,level:measured}=signalLevel(rms);const level=track.muted?0:measured;smooth=.64*smooth+.36*level;history.push(smooth);history.shift();for(let i=0;i<history.length;i++)current.bars[i].style.height=(3+31*history[i]).toFixed(1)+'px';current.meterLabel.textContent=track.muted?'Микрофоны урсгал түр хаагдсан':(mode==='test'?'Бодит дууны түвшин · ':'Бодит дохио · ')+Math.round(smooth*100)+'% · '+db.toFixed(0)+' dBFS';}meterFrame=requestAnimationFrame(tick)};tick();
    if(mode==='test')token.timeout=setTimeout(()=>{if(live()){resetCapture('Дууны түвшний шалгалт дууслаа');note('Одоо микрофоны товчийг дарж ярина уу.')}},8000);
    return track;
   }catch(err){token.stream?.getTracks().forEach(t=>t.stop());if(meterTask===token)stopMeter();throw err}
