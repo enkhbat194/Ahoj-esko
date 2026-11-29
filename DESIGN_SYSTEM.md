@@ -10,3 +10,6 @@ Use actual browser screens and interactions, 320/390/430px layout smoke tests, g
 
 ## 2026-11-30 — Owner-selected visual direction
 Dark green-black / emerald glass for course and focused exercise screens: restrained luminous mint accents, dark translucent panels, rounded controls, concise typography, native safe areas. Topic and lesson navigation are separate horizontal snap carousels, one card per view, with arrows and page indicators. Do not restore vertical lesson lists by default or introduce a new palette without owner direction. Keep five existing tabs outside exercises. The reference's decorative orbit is not a recording indicator. Existing other tabs are not yet restyled. Design acceptance is pending actual iPhone inspection.
+
+## Speech interaction — 2026-11-30
+Use tap-to-return selected word tiles, real microphone amplitude only when accessible, interim transcript and per-word recognition state. Keep cumulative highlights distinct from exact whole utterance confirmation; never label ASR as pronunciation accuracy. Autoplay only relevant audio (never disclose hidden recall answer); support manual retry when browser limits automatic mic or sound. Lesson results give actual mistakes and review targets; no false mastery. Alphabet uses actual six batch records, with missing phoneme assets explicitly labeled.
