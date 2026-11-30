@@ -1,5 +1,5 @@
 import {inspectLessonPack,selectDraftLesson,evaluateObjective} from './lesson-data-adapter.mjs?v=mic2';
-import {groupAlphabet} from './course-dashboard.mjs?v=speech3';
+import {groupAlphabet} from './course-dashboard.mjs?v=live1';
 import {resolveTarget} from './prak-target.mjs';
 import {practiceFeedback} from './prak-feedback.mjs';
 import {capturePrak,assessBlob,loadPrak,decodeRecordedPCM} from './prak-capture.mjs?v=speech3';

@@ -4260,9 +4260,7 @@
 
         mainArea.innerHTML = `
           <div class="ai-view">
-            <p style="font-size:11px;color:#D8B56A;padding:5px 13px">
-              Gemini чат нь серверийн GEMINI_API_KEY шаарддаг. Хичээл, номын явц нь UI/UX жишээ өгөгдөл.
-            </p>
+            <button type="button" id="aiLiveTutor" style="min-height:46px;margin:8px 12px;padding:10px;border:1px solid #b5edcf40;border-radius:14px;background:#b9e8cc;color:#10291d;font:700 15px system-ui">AI-тай дуут яриа</button>
             ${book ? `
               <div class="ai-context-banner">
                 <div class="ai-context-thumb" style="background:${book.gradient}">${escapeHtml(book.level)}</div>
@@ -4289,6 +4287,7 @@
           </div>
         `;
 
+        document.getElementById("aiLiveTutor").addEventListener("click",async()=>{try{const m=await import("./gemini-live-tutor.mjs?v=live1");m.openLiveTutor()}catch{alert("AI дуут багш нээгдсэнгүй.")}});
         const msgBox = document.getElementById("aiMessages");
         msgBox.scrollTop = msgBox.scrollHeight;
 
@@ -4626,6 +4625,6 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=progress1"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=live1"></script>
 </body>
 </html>

@@ -6,11 +6,13 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { progressIndex, getProgress, putProgress, validateProgress } from './src/utils/course-progress-store.mjs';
 import { authConfig, verifyFirebaseAccount, makeSession, readSession, sessionAge } from './src/utils/firebase-course-auth.mjs';
+import { LIVE_MODEL, LIVE_SECONDS, liveConfig, createLiveGate } from './src/utils/live-tutor-policy.mjs';
 import { issueAudioTicket } from './src/utils/audio-ticket.mjs';
 import { config as phoneticsStorageConfig, fetchPack as fetchPhoneticsPack } from './src/utils/private-phonetics-store.mjs';
 import { courseStorageConfig, importCourseAudio, openCourseAudio, COURSE_AUDIO_SIZE } from './src/utils/course-audio-store.mjs';
 import {
   GoogleGenAI,
+  Modality,
   ThinkingLevel,
   Type,
   type GenerateContentParameters,
@@ -546,11 +548,31 @@ async function startServer() {
     res.json(ticket);
   });
 
+  const liveGate = createLiveGate();
+  app.post('/api/private-lessons/live/token', async (req,res) => {
+    res.set('Cache-Control','private, no-store').vary('Cookie');
+    if (!sameOrigin(req.get('origin'))) { res.status(403).json({error:'Нэвтрэх эх үүсвэр зөвшөөрөгдөөгүй.'}); return; }
+    const prefix='ahoj_private_course=';
+    const cookie=(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith(prefix));
+    if(!hasCourseSession(cookie?.slice(prefix.length))){res.status(401).json({error:'Эхлээд сургалтын бүртгэлээр нэвтэрнэ үү.'});return;}
+    if(!process.env.GEMINI_API_KEY){res.status(503).json({error:'Gemini API тохируулаагүй байна.'});return;}
+    if(!enforceBudgetLimit('/api/private-lessons/live/token',res))return;
+    const slot=liveGate.reserve();
+    if(!slot){res.status(429).json({error:'5 минутын сессийн эрх идэвхтэй эсвэл өдрийн 3 сессийн хязгаарт хүрсэн.'});return;}
+    try{
+      const config=liveConfig(req.body);
+      const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{apiVersion:'v1beta',timeout:15000}});
+      const token=await ai.authTokens.create({config:{uses:1,expireTime:slot.expireTime,newSessionExpireTime:slot.newSessionExpireTime,liveConnectConstraints:{model:LIVE_MODEL,config:{...config,responseModalities:[Modality.AUDIO]}}}});
+      if(typeof token.name!=='string'||!token.name.startsWith('auth_tokens/'))throw Error('Invalid token response');
+      res.json({token:token.name,model:LIVE_MODEL,expireTime:slot.expireTime,seconds:LIVE_SECONDS,systemInstruction:config.systemInstruction});
+    }catch(e){slot.fail();console.warn('LIVE_TOKEN_FAILED',e instanceof Error?e.name:'Unknown');res.status(503).json({error:'Gemini Live эрх үүсгэж чадсангүй. API эрх, загвар болон квотыг шалгана уу.'});}
+  });
+
   // Bump this marker and the versioned UI imports on every UI release.
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'progress1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'live1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
