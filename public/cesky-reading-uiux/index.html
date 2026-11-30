@@ -4286,6 +4286,7 @@
               </div>
             ` : ""}
 
+            <p style="font-size:12px;color:#b9c6be;padding:0 12px;margin:0">AI багш хадгалсан ахиц, давтах дасгалын товч мэдээллийг ашиглана.</p>
             <div id="aiMessages" class="ai-messages no-scrollbar">
               ${state.aiMessages.map((m) => `<div class="chat-bubble ${m.role}">${escapeHtml(m.text)}</div>`).join("")}
             </div>
@@ -4301,7 +4302,7 @@
           </div>
         `;
 
-        document.getElementById("aiLiveTutor").addEventListener("click",async()=>{try{const m=await import("./gemini-live-tutor.mjs?v=live3");m.openLiveTutor()}catch{alert("AI дуут багш нээгдсэнгүй.")}});
+        document.getElementById("aiLiveTutor").addEventListener("click",async()=>{try{const m=await import("./gemini-live-tutor.mjs?v=coach1");m.openLiveTutor()}catch{alert("AI дуут багш нээгдсэнгүй.")}});
         const msgBox = document.getElementById("aiMessages");
         msgBox.scrollTop = msgBox.scrollHeight;
 
@@ -4636,7 +4637,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=live3"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=coach1"></script>
   <script type="module" src="./app-auth-gate.mjs?v=gate1"></script>
 </body>
 </html>

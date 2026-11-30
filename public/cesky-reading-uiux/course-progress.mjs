@@ -1,7 +1,7 @@
+import {reviewEvent,mergeReviewProgress} from './progress-review.mjs';
 // Account-specific local queue, reconciled with authenticated server snapshots.
 let uid=null,lessons=Object.create(null),pending=Object.create(null),running=null,epoch=0,phase='idle',listeners=new Set();
-const quality=r=>r.events.filter(e=>['correct','recognized','recall-complete'].includes(e.status)).length;
-const choose=(a,b)=>!a||a.total!==b.total||b.events.length>a.events.length||(b.events.length===a.events.length&&quality(b)>quality(a))?b:a;
+const choose=mergeReviewProgress;
 const key=u=>'ahoj-course-progress-v1:'+encodeURIComponent(u);
 function notify(){for(const fn of listeners)try{fn(phase)}catch{}}
 function persist(){if(!uid)return;try{localStorage.setItem(key(uid),JSON.stringify({lessons,pending}))}catch{phase='local-error';notify()}}
@@ -25,7 +25,7 @@ export async function initProgress(){
 }
 export function saveProgress(id,events,total){
  if(!uid||!events.length)return false;
- const record={events:events.map(e=>({id:e.id,status:e.status})),total};
+ const record={events:events.map(reviewEvent),total};
  const old=lessons[id],best=choose(old,record);if(old===best)return true;
  lessons[id]=best;pending[id]=choose(pending[id],best);phase='local';persist();notify();void flushProgress();return true;
 }

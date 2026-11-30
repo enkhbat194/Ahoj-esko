@@ -1,3 +1,4 @@
+import {tutorContext,contextInstruction} from './src/utils/tutor-learning-context.mjs';
 import 'dotenv/config';
 import { createServer } from 'http';
 import express from 'express';
@@ -559,6 +560,13 @@ async function startServer() {
     res.json(ticket);
   });
 
+  const tutorPack = lessonJson ? JSON.parse(lessonJson) : null;
+  async function authenticatedTutorContext(req: express.Request) {
+    const uid=progressUid(req.headers.cookie);
+    if(!uid||!courseStorage||!tutorPack)return null;
+    try { return tutorContext(tutorPack,await getProgress(courseStorage,uid,progressLessons)); }
+    catch { return null; }
+  }
   const liveGate = createLiveGate();
   app.post('/api/private-lessons/live/token', async (req,res) => {
     res.set('Cache-Control','private, no-store').vary('Cookie');
@@ -568,14 +576,15 @@ async function startServer() {
     if(!hasCourseSession(cookie?.slice(prefix.length))){res.status(401).json({error:'Эхлээд сургалтын бүртгэлээр нэвтэрнэ үү.'});return;}
     if(!process.env.GEMINI_API_KEY){res.status(503).json({error:'Gemini API тохируулаагүй байна.'});return;}
     if(!enforceBudgetLimit('/api/private-lessons/live/token',res))return;
+    const learnerContext=await authenticatedTutorContext(req);
     const slot=liveGate.reserve();
     if(!slot){res.status(429).json({error:'Өдрийн 3 ярианы эрх дууссан. UTC шинэ өдөр дахин нээгдэнэ.'});return;}
     try{
-      const config=liveConfig(req.body);
+      const config=liveConfig(req.body,contextInstruction(learnerContext));
       const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{apiVersion:'v1beta',timeout:15000}});
       const token=await ai.authTokens.create({config:{uses:1,expireTime:slot.expireTime,newSessionExpireTime:slot.newSessionExpireTime,liveConnectConstraints:{model:LIVE_MODEL,config:{...config,responseModalities:[Modality.AUDIO]}}}});
       if(typeof token.name!=='string'||!token.name.startsWith('auth_tokens/'))throw Error('Invalid token response');
-      res.json({token:token.name,model:LIVE_MODEL,expireTime:slot.expireTime,seconds:LIVE_SECONDS,remaining:slot.remaining,systemInstruction:config.systemInstruction,inputAudioTranscription:config.inputAudioTranscription});
+      res.json({token:token.name,model:LIVE_MODEL,expireTime:slot.expireTime,seconds:LIVE_SECONDS,remaining:slot.remaining,systemInstruction:config.systemInstruction,inputAudioTranscription:config.inputAudioTranscription,progressAvailable:!!learnerContext});
     }catch(e){slot.fail();console.warn('LIVE_TOKEN_FAILED',e instanceof Error?e.name:'Unknown');res.status(503).json({error:'Gemini Live эрх үүсгэж чадсангүй. API эрх, загвар болон квотыг шалгана уу.'});}
   });
 
@@ -583,7 +592,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'live3', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'coach1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
@@ -651,6 +660,7 @@ async function startServer() {
         mode === 'coach' || mode === 'exam' ? mode : 'conversation';
       const genderTag = learnerGender === 'feminine' ? 'female' : 'male';
 
+      const learnerContext=await authenticatedTutorContext(req);
       const ai = getAIClient();
       // Only send last 4 compact turns (Czech text only) to cut context tokens cleanly
       const compactHistory = (history ?? [])
@@ -678,7 +688,7 @@ async function startServer() {
         contents: prompt,
         maxOutputTokens: 340,
         config: {
-          systemInstruction: `Prague Czech roleplay partner for a ${genderTag} Mongolian learner (respect learner self gender when relevant: Mongol vs Mongolka). ${modeRule} replyCzech = 1 natural Czech reply (never discuss grammar in replyCzech). replyPhonetic = Mongolian Cyrillic sound guide. replyMongolian = Mongolian Cyrillic translation.`,
+          systemInstruction: `${contextInstruction(learnerContext)}\nPrague Czech roleplay partner for a ${genderTag} Mongolian learner (respect learner self gender when relevant: Mongol vs Mongolka). ${modeRule} replyCzech = 1 natural Czech reply (never discuss grammar in replyCzech). replyPhonetic = Mongolian Cyrillic sound guide. replyMongolian = Mongolian Cyrillic translation.`,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,

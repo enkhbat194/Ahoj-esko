@@ -27,3 +27,14 @@ result=await getProgress(cfg,'u1',index,fetcher);assert.equal(result[first].even
 assert.equal(signProgress(cfg,'u1','PUT','{}',null).headers['if-none-match'],'*');
 assert.equal(signProgress(cfg,'u1','PUT','{}','"1"').headers['if-match'],'"1"');
 console.log('COURSE_PROGRESS_MOCK_PASS');
+
+import {tutorContext,contextInstruction} from '../src/utils/tutor-learning-context.mjs';
+await putProgress(cfg,'u1',index,first,[{id:'e1',status:'correct',review:{objective:3}},{id:'e2',status:'recognized',review:{recognition:2,pronunciation:1}}],fetcher);
+await putProgress(cfg,'u1',index,first,[{id:'e1',status:'correct'},{id:'e2',status:'skipped'}],fetcher);
+result=await getProgress(cfg,'u1',index,fetcher);
+assert.equal(result[first].events[0].review.objective,3);
+assert.equal(result[first].events[1].status,'recognized');
+const pack={lessons:[{id:first,objective_mn:'Мэндчилгээ',exercises:[{id:'e1',answer:'Ahoj'},{id:'e2',expected_cs:'Dobrý den'}]},{id:second,exercises:[{id:'e3'}]}]};
+const c=tutorContext(pack,result);assert.equal(c.totals.review.objective,3);assert.equal(c.totals.review.recognition,2);assert.equal(c.totals.recognized,1);assert(c.reviewItems.some(x=>x.target==='Ahoj'));assert(contextInstruction(c).includes('not lifetime error totals'));
+assert.equal(tutorContext(pack,await getProgress(cfg,'u2',index,fetcher)).totals.exercises,0);
+console.log('PASS account-specific learning context and review preservation');

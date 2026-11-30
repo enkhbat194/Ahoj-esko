@@ -1,7 +1,8 @@
+import {reviewEvent,mergeReviewProgress} from '../../public/cesky-reading-uiux/progress-review.mjs';
 import {createHash,createHmac} from 'node:crypto';
 const statuses=new Set(['correct','recognized','recall-complete','skipped','missed','unverified','assisted','prak-practiced']);
 const GROUPS=['A Á M','E L P','I Í T','O K S','U Ú Ů','B D N','V J R','C Č Z','Š Ž Ř','Ď Ť Ň','É Ě H','Y Ý Ch','Ó F G','Q W X'];
-const MAX=512*1024;
+const MAX=1024*1024;
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const mac=(k,v)=>createHmac('sha256',k).update(v).digest();
 export function progressIndex(pack){
@@ -13,13 +14,9 @@ export function progressIndex(pack){
 export function validateProgress(index,id,events){
  const ids=index.get(id);
  if(!ids||!Array.isArray(events)||!events.length||events.length>ids.length||events.some((e,i)=>!e||e.id!==ids[i]||!statuses.has(e.status)))throw Error('INVALID_PROGRESS');
- return {events:events.map(e=>({id:e.id,status:e.status})),total:ids.length};
+ return {events:events.map(reviewEvent),total:ids.length};
 }
-const quality=r=>r.events.filter(e=>['correct','recognized','recall-complete'].includes(e.status)).length;
-export function mergeProgress(previous,incoming){
- if(!previous||previous.total!==incoming.total||incoming.events.length>previous.events.length||(incoming.events.length===previous.events.length&&quality(incoming)>quality(previous)))return incoming;
- return previous;
-}
+export const mergeProgress=mergeReviewProgress;
 export function progressKey(uid){if(typeof uid!=='string'||!uid||uid.length>128)throw Error('INVALID_UID');return 'private/progress/v1/'+hash(uid)+'.json'}
 export function signProgress(c,uid,method,body='',etag=null,now=new Date()){
  if(!['GET','PUT'].includes(method))throw Error('INVALID_METHOD');
