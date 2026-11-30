@@ -474,6 +474,13 @@ async function startServer() {
       })
     : Promise.resolve(true);
   let coursePending: Promise<Buffer> | null = null;
+  if (courseStorage && !courseImportSource) {
+    coursePending = openCourseAudio(courseStorage).finally(() => { coursePending = null; });
+    void coursePending.then(() => console.info('COURSE_AUDIO_STORAGE: VERIFIED')).catch((e: unknown) => {
+      const code = e instanceof Error && /^[A-Z0-9_]+$/.test(e.message) ? e.message : 'TRANSFER_FAILED';
+      console.error('COURSE_AUDIO_STORAGE: ' + code);
+    });
+  }
   app.get('/api/private-lessons/audio/course', async (req, res) => {
     res.set('Cache-Control', 'private, no-store').vary('Cookie');
     const prefix = 'ahoj_private_course=';
