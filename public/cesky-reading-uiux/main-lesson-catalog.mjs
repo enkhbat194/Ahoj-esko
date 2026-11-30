@@ -1,9 +1,9 @@
 import {initProgress,progressFor,saveProgress,watchProgress,clearProgressSession,flushProgress} from './course-progress.mjs?v=progress1';
 import {mountCourseAuth,logoutCourse} from './course-auth.mjs?v=auth1';
 import {inspectLessonPack} from './lesson-data-adapter.mjs?v=mic2';
-import {mountPrivateLesson} from './private-lesson-ui.mjs?v=live2';
+import {mountPrivateLesson} from './private-lesson-ui.mjs?v=live3';
 import {ensureCourseAudio,watchCourseAudio} from './lesson-audio-store.mjs?v=2';
-import {groupAlphabet} from './course-dashboard.mjs?v=live2';
+import {groupAlphabet} from './course-dashboard.mjs?v=live3';
 let progressOff=null,pack=null, runner=null, pending=null, level='A0', moduleId=null, lessonByModule=new Map();
 const levels=['A0','A1','A2','B1','B2'];
 const element=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node};
