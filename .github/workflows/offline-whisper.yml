@@ -1,0 +1,65 @@
+name: Offline Whisper WASM build and real Czech smoke test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infra/whisper-wasm/**'
+      - 'public/cesky-reading-uiux/offline-stt-worker.mjs'
+      - 'scripts/check-offline-stt-real.mjs'
+      - '.github/workflows/offline-whisper.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ahoj-offline-whisper
+  cancel-in-progress: true
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check existing STT unit tests
+        run: |
+          node scripts/check-offline-stt.mjs
+          node --check public/cesky-reading-uiux/offline-stt-worker.mjs
+          node --check scripts/check-offline-stt-real.mjs
+          bash -n infra/whisper-wasm/build.sh
+      - uses: emscripten-core/setup-emsdk@v15
+        with:
+          version: '3.1.74'
+      - name: Compile Whisper runtime (not deploy)
+        run: bash infra/whisper-wasm/build.sh
+      - name: Prepare public weights and synthetic Czech fixture
+        run: |
+          set -euo pipefail
+          mkdir -p stt-fixture
+          REV=0b364b566045a405be7225ee1e415a073e04da77
+          for MODEL in tiny base; do
+            curl -fL --retry 3 "https://huggingface.co/ggerganov/whisper.cpp/resolve/$REV/ggml-$MODEL-q5_1.bin" -o "stt-fixture/$MODEL.bin"
+          done
+          echo '818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7  stt-fixture/tiny.bin' | sha256sum -c -
+          echo '422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898  stt-fixture/base.bin' | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg
+          espeak-ng -v cs -s 140 -w stt-fixture/speech.wav 'Dobrý den. Jak se máte?'
+          ffmpeg -v error -y -i stt-fixture/speech.wav -ac 1 -ar 16000 -f f32le stt-fixture/speech.f32
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund --prefix /tmp/ahoj-test playwright-core@1.56.1
+          mkdir -p node_modules
+          ln -s /tmp/ahoj-test/node_modules/playwright-core node_modules/playwright-core
+      - name: Run actual browser inference against stored models
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          node scripts/check-offline-stt-real.mjs
+      - name: Upload runtime and evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ahoj-whisper-wasm-ci
+          path: |
+            public/cesky-reading-uiux/whisper-runtime/
+            stt-evidence/
+          if-no-files-found: warn
