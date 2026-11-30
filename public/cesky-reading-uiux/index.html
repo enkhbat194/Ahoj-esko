@@ -2534,6 +2534,20 @@
   </style>
 </head>
 <body>
+  <style>
+    html:not([data-ahoj-authenticated]) body > :not(#ahoj-auth-gate):not(script):not(style){display:none!important}
+    #ahoj-auth-gate{position:fixed;inset:0;overflow:auto;box-sizing:border-box;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:safe center;background:radial-gradient(ellipse at 80% 15%,#193e2f,transparent 70%),#080e0b;color:#e6f4ec;font:16px -apple-system,BlinkMacSystemFont,system-ui;z-index:2147483647}
+    #ahoj-auth-gate *{box-sizing:border-box}
+    #ahoj-auth-gate .catalog-card{display:flex;flex-direction:column;gap:12px;border-radius:24px;background:#13291f;border:1px solid #b5e9ce30;padding:20px}
+    #ahoj-auth-gate h2,#ahoj-auth-gate p{margin:0;line-height:1.4}
+    #ahoj-auth-gate .muted{color:#b6c9bd;font-size:14px}
+    #ahoj-auth-gate button,#ahoj-auth-gate input{font:inherit;border-radius:13px;min-height:48px;padding:11px 14px;border:1px solid #b5e9ce30;background:#193329;color:#e6f4ec;width:100%}
+    #ahoj-auth-gate .primary{background:#b9e8cd;color:#10291d;font-weight:700}
+    #ahoj-auth-gate button:disabled{opacity:.55}
+    #ahoj-auth-gate [hidden]{display:none!important}
+    #ahoj-auth-gate button:focus-visible,#ahoj-auth-gate input:focus-visible{outline:2px solid #b9e8cd;outline-offset:2px}
+  </style>
+  <section id="ahoj-auth-gate" aria-label="AHOJ нэвтрэх"><p role="status" style="text-align:center">Нэвтрэх эрх шалгаж байна…</p></section>
   <!-- Шилэн (Glass) вектор дүрсүүдийн дундын градиент ба сүүдэр -->
   <svg style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
     <defs>
@@ -2651,7 +2665,7 @@
         { id: "dictionary", label: "Толь" },
       ];
 
-      const MENU_ITEMS = ["Номын сан", "Сургалтын хичээлүүд", "Миний профайл", "Тохиргоо", "Авиа · Сонсох сан", "Тусламж"];
+      const MENU_ITEMS = ["Номын сан", "Сургалтын хичээлүүд", "Миний профайл", "Тохиргоо", "Авиа · Сонсох сан", "Тусламж", "Гарах"];
 
       const a0Course = window.AHOJ_A0_CURRICULUM;
       if (!a0Course || !Array.isArray(a0Course.topics) || a0Course.topics.length !== 16) {
@@ -3206,7 +3220,7 @@
       /* =========================================================
          5. TAB 1 — ҮЕ ДАВАХ (STAGES)
          ========================================================= */
-      window.__refreshStages = () => { if (state.activeTab === "stages") renderStagesView(); };
+      window.__refreshStages = () => { if (document.documentElement.hasAttribute('data-ahoj-authenticated') && state.activeTab === "stages") renderStagesView(); };
       function renderStagesView() {
         if (window.AhojMainLessonCatalog) {
           window.__goToStage = null; window.__syncTrackResize = null;
@@ -4541,6 +4555,7 @@
             renderApp();
             return;
           }
+          if (item.dataset.menu === "Гарах") { window.__ahojLogout?.(); return; }
           if (item.dataset.menu === "Тохиргоо" && window.AhojDashboard) { window.AhojDashboard.open(); return; }
           if (item.dataset.menu === "Авиа · Сонсох сан" && window.AhojPhonetics) { window.AhojPhonetics.open(); return; }
           showToast(`${item.dataset.menu} — бодит өгөгдөлтэй хараахан холбогдоогүй`);
@@ -4603,11 +4618,7 @@
         renderApp();
       }
 
-      if (document.readyState === "loading") {
-        window.addEventListener("DOMContentLoaded", init);
-      } else {
-        init();
-      }
+      window.addEventListener("ahoj-authenticated", init, {once:true});
     })();
   </script>
   <script>
@@ -4625,6 +4636,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=live1"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=gate1"></script>
+  <script type="module" src="./app-auth-gate.mjs?v=gate1"></script>
 </body>
 </html>
