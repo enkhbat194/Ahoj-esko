@@ -4,6 +4,7 @@ import express from 'express';
 import path from 'path';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
+import { progressIndex, getProgress, putProgress, validateProgress } from './src/utils/course-progress-store.mjs';
 import { authConfig, verifyFirebaseAccount, makeSession, readSession, sessionAge } from './src/utils/firebase-course-auth.mjs';
 import { issueAudioTicket } from './src/utils/audio-ticket.mjs';
 import { config as phoneticsStorageConfig, fetchPack as fetchPhoneticsPack } from './src/utils/private-phonetics-store.mjs';
@@ -478,6 +479,32 @@ async function startServer() {
 
   // Generated course audio is private, separate from the original reference recordings.
   const courseStorage = courseStorageConfig();
+  const progressLessons = lessonJson ? progressIndex(JSON.parse(lessonJson)) : new Map();
+  const progressUid = (header: string | undefined) => {
+    const prefix = 'ahoj_private_course=';
+    const cookie = (header ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
+    return readSession(firebaseCourse, cookie?.slice(prefix.length));
+  };
+  app.get('/api/private-lessons/progress', async (req,res) => {
+    res.set('Cache-Control','private, no-store').vary('Cookie');
+    const uid = progressUid(req.headers.cookie);
+    if(!uid){res.status(401).json({error:'LOGIN_REQUIRED'});return;}
+    if(!courseStorage || !progressLessons.size){res.status(503).json({uid,error:'PROGRESS_UNAVAILABLE'});return;}
+    try{res.json({uid,lessons:await getProgress(courseStorage,uid,progressLessons)})}
+    catch{res.status(503).json({uid,error:'PROGRESS_UNAVAILABLE'})}
+  });
+  app.post('/api/private-lessons/progress', async (req,res) => {
+    res.set('Cache-Control','private, no-store').vary('Cookie');
+    if(!sameOrigin(req.get('origin'))){res.status(403).json({error:'ORIGIN'});return;}
+    const uid=progressUid(req.headers.cookie);
+    if(!uid){res.status(401).json({error:'LOGIN_REQUIRED'});return;}
+    if(req.body?.uid!==uid){res.status(403).json({error:'ACCOUNT_CHANGED'});return;}
+    if(!courseStorage || !progressLessons.size){res.status(503).json({error:'PROGRESS_UNAVAILABLE'});return;}
+    const {id,events}=req.body;
+    try{validateProgress(progressLessons,id,events)}catch{res.status(400).json({error:'INVALID_PROGRESS'});return;}
+    try{res.json({uid,id,lesson:await putProgress(courseStorage,uid,progressLessons,id,events)})}
+    catch{res.status(503).json({error:'PROGRESS_UNAVAILABLE'})}
+  });
   const courseImportSource = process.env.AHOJ_COURSE_AUDIO_IMPORT_URL || '';
   const courseReady = courseImportSource
     ? importCourseAudio(courseStorage, courseImportSource).then((status: string) => {
@@ -523,7 +550,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'speech3', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'progress1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
