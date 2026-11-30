@@ -1,23 +1,22 @@
 import {toMono16k,transcriptMatch} from './speech-pcm.mjs';
 import {createVoskUtterance} from './vosk-utterance.mjs';
+import {loadVoskModel} from './vosk-loader.mjs';
 const $=id=>document.getElementById(id);
 const status=$('status'),partial=$('partial'),result=$('result'),metrics=$('metrics'),load=$('load'),start=$('start'),stop=$('stop'),cancel=$('cancel'),unload=$('unload'),loading=$('loading');
-let model=null,busy=false,session=null,loadFailed=false;
+let model=null,busy=false,session=null;
 const expected='Dobrý den. Jak se máte?';
-function controls(){load.disabled=busy||!!session||!!model||loadFailed;start.disabled=!model||busy||!!session;stop.disabled=!session||session.stopping;cancel.disabled=!session;unload.disabled=!model||busy||!!session;loading.hidden=!busy}
+function controls(){load.disabled=busy||!!session||!!model;start.disabled=!model||busy||!!session;stop.disabled=!session||session.stopping;cancel.disabled=!session;unload.disabled=!model||busy||!!session;loading.hidden=!busy}
 async function init(){
- if(busy||model||loadFailed)return;busy=true;controls();status.textContent='Загвар татаж, хөдөлгүүрт ачаалж байна…';
- const t=performance.now();let timer,candidate;
+ if(busy||model)return;busy=true;controls();status.textContent='Сервер дээрх загварыг шалгаж байна…';
+ const t=performance.now();let candidate;
  try{
-  if(!globalThis.Vosk?.createModel)throw Error('Vosk хөдөлгүүрийн файл ачаалагдсангүй.');
-  // Stable absolute URL lets the upstream worker reuse its IndexedDB model storage.
   const url=new URL('./vosk-assets/cs-0.4-rhasspy.tar.gz',location.href).href;
-  const pending=globalThis.Vosk.createModel(url,-1);
-  pending.then(m=>{if(loadFailed)m.terminate()},()=>{});
-  candidate=await Promise.race([pending,new Promise((_,rej)=>{timer=setTimeout(()=>rej(Error('Загвар ачаалах хугацаа хэтэрлээ. Сүлжээг шалгаад дэлгэцийг дахин нээнэ үү.')),180000)})]);
-  if(!candidate.ready)throw Error('Загвар бэлэн биш.');
+  const res=await fetch(url,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!res.ok||Number(res.headers.get('content-length'))!==46004022)throw Error('Загварын файл дутуу эсвэл серверээс олдсонгүй. HTTP '+res.status);
+  status.textContent='46 MB файл бэлэн. WASM Worker ачаалж байна…';
+  candidate=await loadVoskModel(globalThis.Vosk,url,{timeoutMs:120000});
   model=candidate;status.textContent='Бэлэн · '+((performance.now()-t)/1000).toFixed(1)+' сек. Одоо ярьж болно.';
- }catch(e){loadFailed=true;candidate?.terminate();status.textContent=e?.message||'Загвар ачаалагдсангүй. Дэлгэцийг дахин нээнэ үү.'}finally{clearTimeout(timer);busy=false;controls()}
+ }catch(e){candidate?.terminate();status.textContent=(e?.message||'Загвар ачаалагдсангүй.')+' · Дахин оролдож болно.'}finally{busy=false;controls()}
 }
 function releaseCapture(j){clearTimeout(j.timer);try{j.node?.disconnect();j.source?.disconnect();j.gain?.disconnect()}catch{}if(j.node)j.node.onaudioprocess=null;j.stream?.getTracks().forEach(t=>t.stop());j.ctx?.close().catch(()=>{})}
 function finish(j,message){if(session!==j)return;releaseCapture(j);session=null;status.textContent=message;controls()}

@@ -1,0 +1,31 @@
+name: Vosk real browser diagnostics
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/vosk-browser.yml'
+      - 'public/cesky-reading-uiux/vosk-*.mjs'
+      - 'public/cesky-reading-uiux/vosk-test.html'
+      - 'scripts/check-vosk-*.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --include=dev --no-audit --no-fund
+      - run: node scripts/check-vosk-loader.mjs && node scripts/check-vosk-utterance.mjs
+      - run: python3 scripts/prepare-vosk-assets.py
+      - run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+          sudo apt-get install -y -qq espeak-ng ffmpeg
+          espeak-ng -v cs -s 140 -w /tmp/czech.wav 'Dobrý den. Jak se máte?'
+          ffmpeg -v error -y -i /tmp/czech.wav -ac 1 -ar 16000 -f f32le public/cesky-reading-uiux/vosk-assets/fixture.f32
+      - run: node scripts/check-vosk-real.mjs
