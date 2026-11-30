@@ -177,6 +177,7 @@
           '</div>' +
           '<div class="ar-player-options">' +
             '<button type="button" id="ar-repeat" class="ar-option" aria-pressed="false">↻ Давтах</button>' +
+            '<button type="button" id="ar-prak" class="ar-option">Prak · турших</button>' +
             '<label class="ar-option"><select id="ar-speed" aria-label="Тоглуулах хурд">' +
               SPEEDS.map((v) => '<option value="' + v + '"' +
                 (v === this.speed ? " selected" : "") + ">" + v + "×</option>").join("") +
@@ -215,6 +216,12 @@
       this.refs.play.addEventListener("click", () => this.togglePlay());
       this.refs.guideToggle.addEventListener("click", () => this.toggleGuided());
       this.refs.guideHelp.addEventListener("click", () => this.playStuckWord());
+      this.host.querySelector("#ar-prak").addEventListener("click", async () => {
+        const target=this.words[this.guidedIndex]?.text || "Dobrý den";
+        this.abortGuidedRecognition(); this.guidedActive=false; this.setGuidedPhase("off");
+        if(this.audio) this.audio.pause(); if(window.speechSynthesis) window.speechSynthesis.cancel();
+        try { const m=await import("./prak-trial.mjs?v=1");m.openPrakTrial(target); } catch(e) { this.setGuidedPhase("error",e.message); }
+      });
       this.refs.guideRetry.addEventListener("click", () => {
         if (!this.guidedActive) this.checkMicrophone();
         else this.startGuidedRecognition();

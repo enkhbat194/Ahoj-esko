@@ -45,9 +45,11 @@ function renderMic(){
  +'<p class="mic-instruction" id="micInstruction">Жишээ дуудлагыг сонсоод микрофоныг дарна уу. Эхний удаа зөвшөөрөл шаардлагатай.</p>'
  +'<div class="mic-panel glass"><button type="button" class="mic-button" id="micStart" aria-label="Микрофон асаах">'+micIcon+'</button><p id="micLabel">Ярихад бэлэн</p></div>'
  +'<div class="mic-feedback" id="micFeedback" role="status" hidden><strong id="pronStatus">—</strong><span id="heardText"></span><small id="pronNote">Яриа танилт нь дуудлагын нарийвчилсан оноо биш.</small><button type="button" class="retry-mini" id="retry">↻ Дахин оролдох</button></div>'
+ +'<button type="button" class="retry-mini" id="prakTrial">Prak · дуудлага турших</button>'
  +'<button type="button" class="cta" id="finish">Үр дүн харах →</button>';
  exercise.querySelector('[data-replay]').addEventListener('click',()=>playCurrent(true));
  document.getElementById('micStart').addEventListener('click',startRecognition);
+ document.getElementById('prakTrial').addEventListener('click',async()=>{stopAudio();if(recognition&&state.micBusy){try{recognition.abort()}catch(_){}state.micBusy=false;}try{const m=await import('./prak-trial.mjs?v=1');m.openPrakTrial(w.word)}catch(e){showMicResult('Prak нээж чадсангүй','',e.message)}});
  document.getElementById('retry').addEventListener('click',()=>{state.speechResult=null;document.getElementById('micFeedback').hidden=true;document.getElementById('micLabel').textContent='Ярихад бэлэн';startRecognition();});
  document.getElementById('finish').addEventListener('click',()=>{log('lesson_finished',{speechResult:state.speechResult});if(recognition&&state.micBusy){try{recognition.abort();}catch(_){}state.micBusy=false;}advance();});
  setTimeout(()=>{if(state.step===7)playCurrent(false);},180);

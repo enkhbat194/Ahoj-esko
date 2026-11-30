@@ -1,0 +1,35 @@
+name: Prak browser integration parity
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/cesky-reading-uiux/prak-*'
+      - 'scripts/check-prak-js*'
+      - '.github/workflows/prak-js.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+      - run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.6.0+cpu' 'torchaudio==2.6.0+cpu'
+          python -m pip install 'numpy<2'
+          git clone https://github.com/vaclavhanzl/prak.git /tmp/prak
+          git -C /tmp/prak checkout f1ced4a8ee09b073dc287913c6c3acb2ecb42bdf
+      - run: python scripts/check-prak-js-fixture.py
+      - run: |
+          node --check public/cesky-reading-uiux/prak-trial.mjs
+          node --check public/cesky-reading-uiux/reader-experience.js
+          node --check public/cesky-reading-uiux/alphabet-a0.js
+          node scripts/check-prak-js.mjs
