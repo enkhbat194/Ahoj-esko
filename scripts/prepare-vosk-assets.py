@@ -1,5 +1,5 @@
 """Prepare the pinned public Czech model; no private audio or credentials."""
-import hashlib, io, json, pathlib, shutil, tarfile, tempfile, urllib.request, zipfile
+import hashlib, io, json, pathlib, shutil, subprocess, tarfile, tempfile, urllib.request, zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "public/cesky-reading-uiux/vosk-assets"
 URL = "https://huggingface.co/rhasspy/vosk-models/resolve/e7ac2109d134b5f2404ba95389b2fb51916d4cab/cs/vosk-model-small-cs-0.4-rhasspy.zip"
@@ -28,6 +28,17 @@ def main():
         if hashlib.sha256(src.read_bytes()).hexdigest()!=SHA: raise ValueError("Czech model SHA256 mismatch")
         tmp=pathlib.Path(d)/"model.tar.gz";pack(src,tmp)
         shutil.copyfile(tmp,OUT/"cs-0.4-rhasspy.tar.gz")
+        # Build a separate worker using the exact public upstream WASM glue; do not
+        # depend on the npm package worker's mandatory IDBFS synchronization.
+        upstream="4b8eb257503108d96819854d3984372903c2259e"
+        glue=pathlib.Path(d)/"vosk-wasm.js"
+        with urllib.request.urlopen(f"https://raw.githubusercontent.com/ccoreilly/vosk-browser/{upstream}/lib/src/vosk-wasm.js", timeout=120) as r:
+            data=r.read()
+        if hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()!="b20aa715dba08a1abf1414861df70f3a37c02de0": raise ValueError("Upstream WASM glue mismatch")
+        glue.write_bytes(data)
+        shutil.copyfile(ROOT/"infra/vosk-mem/worker.mjs",pathlib.Path(d)/"worker.mjs")
+        subprocess.run([str(ROOT/"node_modules/.bin/esbuild"),str(pathlib.Path(d)/"worker.mjs"),"--bundle","--platform=browser","--format=iife","--target=es2020","--outfile="+str(OUT/"vosk-mem-worker.js")],check=True)
+        if not (OUT/"vosk-mem-worker.js").is_file(): raise RuntimeError("MEMFS worker not built")
         shutil.copyfile(js,OUT/"vosk.js")
         for name in ("LICENSE","LICENSE.md","LICENSE.txt"):
             p=js.parent.parent/name

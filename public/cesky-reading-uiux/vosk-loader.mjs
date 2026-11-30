@@ -13,6 +13,7 @@ export function loadVoskModel(Vosk,url,{timeoutMs=90000,onStage=()=>{}}={}){
    worker=model.worker; // pinned 0.0.8 uses a TypeScript private field, not an ECMAScript #field
    worker?.addEventListener('error',workerError);
    worker?.addEventListener('messageerror',messageError);
+   model.on('stage',m=>onStage(m.stage));
    model.on('error',m=>fail(Error('Vosk: '+(m.error||'загвар ачаалсангүй.'))));
    model.on('load',m=>{if(done)return;if(!m.result||!model.ready)return fail(Error('Vosk загвар нээгдсэнгүй.'));done=true;cleanup();onStage('ready');resolve(model)});
    timer=setTimeout(()=>fail(Error('Vosk WASM/хадгалалт/задлалтын шатанд хариу ирсэнгүй.')) ,timeoutMs);

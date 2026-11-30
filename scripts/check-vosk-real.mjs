@@ -28,6 +28,7 @@ try{
    // Exercise actual recognizer independently on a deterministic Czech PCM fixture.
    const report=await page.evaluate(async()=>{
     const {loadVoskModel}=await import('/vosk-loader.mjs');
+    const {Vosk}=await import('/vosk-mem-model.mjs');
     const {createVoskUtterance}=await import('/vosk-utterance.mjs');
     document.querySelector('#unload').click();
     const model=await loadVoskModel(Vosk,new URL('/vosk-assets/cs-0.4-rhasspy.tar.gz',location.href).href);

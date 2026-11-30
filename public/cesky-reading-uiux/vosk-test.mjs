@@ -1,6 +1,7 @@
 import {toMono16k,transcriptMatch} from './speech-pcm.mjs';
 import {createVoskUtterance} from './vosk-utterance.mjs';
 import {loadVoskModel} from './vosk-loader.mjs';
+import {Vosk} from './vosk-mem-model.mjs';
 const $=id=>document.getElementById(id);
 const status=$('status'),partial=$('partial'),result=$('result'),metrics=$('metrics'),load=$('load'),start=$('start'),stop=$('stop'),cancel=$('cancel'),unload=$('unload'),loading=$('loading');
 let model=null,busy=false,session=null;
@@ -14,7 +15,7 @@ async function init(){
   const res=await fetch(url,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(!res.ok||Number(res.headers.get('content-length'))!==46004022)throw Error('Загварын файл дутуу эсвэл серверээс олдсонгүй. HTTP '+res.status);
   status.textContent='46 MB файл бэлэн. WASM Worker ачаалж байна…';
-  candidate=await loadVoskModel(globalThis.Vosk,url,{timeoutMs:120000});
+  candidate=await loadVoskModel(Vosk,url,{timeoutMs:120000,onStage:s=>{status.textContent='Vosk · '+s}});
   model=candidate;status.textContent='Бэлэн · '+((performance.now()-t)/1000).toFixed(1)+' сек. Одоо ярьж болно.';
  }catch(e){candidate?.terminate();status.textContent=(e?.message||'Загвар ачаалагдсангүй.')+' · Дахин оролдож болно.'}finally{busy=false;controls()}
 }
