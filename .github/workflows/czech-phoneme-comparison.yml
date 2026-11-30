@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [prak, but, wav2vec]
+        engine: [but]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -41,7 +41,20 @@ jobs:
           makefile=$(find /tmp/phnrec -name makefile.lin | head -1)
           test -n "$makefile"
           cd "$(dirname "$makefile")"
-          make -f makefile_noblas.lin
+          # The shipped executable uses legacy libcblas; provide compatible CBLAS
+          # from OpenBLAS only in this isolated research runner.
+          sudo apt-get install -y -qq libopenblas-dev
+          file phnrec
+          ldd phnrec || true
+          mkdir -p /tmp/phnrec-compat
+          openblas=$(ldconfig -p | awk '/libopenblas.so.0 .*x86-64/ {print $NF; exit}')
+          test -n "$openblas"
+          ln -s "$openblas" /tmp/phnrec-compat/libcblas.so
+          export LD_LIBRARY_PATH="/tmp/phnrec-compat:${LD_LIBRARY_PATH:-}"
+          echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          ldd phnrec | tee /tmp/phnrec-ldd.txt
+          if grep -q 'not found' /tmp/phnrec-ldd.txt; then exit 1; fi
+          ./phnrec -h || true
       - name: Prepare Wav2Vec2 phoneme runtime
         if: matrix.engine == 'wav2vec'
         run: python -m pip install 'transformers==4.51.3' 'phonemizer==3.3.0' 'safetensors'
