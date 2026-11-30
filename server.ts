@@ -4,6 +4,7 @@ import express from 'express';
 import path from 'path';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
+import { config as phoneticsStorageConfig, fetchPack as fetchPhoneticsPack } from './src/utils/private-phonetics-store.mjs';
 import {
   GoogleGenAI,
   ThinkingLevel,
@@ -429,11 +430,27 @@ async function startServer() {
   });
 
 
+  // Owner-only immutable reference pack; credentials and object URLs never reach the browser.
+  let phoneticsPending: Promise<Buffer> | null = null;
+  app.get('/api/private-lessons/audio/phonetics', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store').vary('Cookie');
+    const prefix = 'ahoj_private_course=';
+    const cookie = (req.headers.cookie ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
+    if (!isLessonKey(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Owner access required' }); return; }
+    const storage = phoneticsStorageConfig();
+    if (!storage) { res.status(503).json({ error: 'Audio storage not configured' }); return; }
+    try {
+      if (!phoneticsPending) phoneticsPending = fetchPhoneticsPack(storage).finally(() => { phoneticsPending = null; });
+      const pack = await phoneticsPending;
+      res.type('application/json').send(pack);
+    } catch { res.status(502).json({ error: 'Audio object unavailable or integrity check failed' }); }
+  });
+
   // Bump this marker and the versioned UI imports on every UI release.
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'phonetics1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'audio2', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {

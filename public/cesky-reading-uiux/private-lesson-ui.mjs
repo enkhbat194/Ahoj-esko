@@ -1,5 +1,5 @@
 import {inspectLessonPack,selectDraftLesson,evaluateObjective} from './lesson-data-adapter.mjs?v=mic2';
-import {groupAlphabet} from './course-dashboard.mjs?v=phonetics1';
+import {groupAlphabet} from './course-dashboard.mjs?v=audio2';
 
 export const speechWords = text => String(text??'').normalize('NFC').toLocaleLowerCase('cs-CZ').match(/[\p{L}\p{N}]+/gu)??[];
 export function alignSpeech(expected,heard){
