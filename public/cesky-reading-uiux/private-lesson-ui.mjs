@@ -1,9 +1,9 @@
 import {inspectLessonPack,selectDraftLesson,evaluateObjective} from './lesson-data-adapter.mjs?v=mic2';
-import {groupAlphabet} from './course-dashboard.mjs?v=prak2';
+import {groupAlphabet} from './course-dashboard.mjs?v=courseaudio2';
 import {resolveTarget} from './prak-target.mjs';
 import {practiceFeedback} from './prak-feedback.mjs';
 import {capturePrak,assessBlob,loadPrak} from './prak-capture.mjs';
-import {cachedCourseAudio,loadCourseAudio,installCourseAudio,findCourseAudio} from './lesson-audio-store.mjs?v=1';
+import {cachedCourseAudio,loadCourseAudio,installCourseAudio,findCourseAudio,ensureCourseAudio,watchCourseAudio} from './lesson-audio-store.mjs?v=2';
 
 export const speechWords = text => String(text??'').normalize('NFC').toLocaleLowerCase('cs-CZ').match(/[\p{L}\p{N}]+/gu)??[];
 export function alignSpeech(expected,heard){
@@ -104,7 +104,21 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   const u=new SpeechSynthesisUtterance(text);u.lang='cs-CZ';u.voice=v;u.rate=.88;audioPlaying=true;u.onend=done;u.onerror=fail;note('Нөөц · төхөөрөмжийн TTS (бэлэн MP3 байхгүй)');window.speechSynthesis.speak(u);
  }
  function audio(text,after,auto=true,ids=[],label='Сонсох',target=body){if(!text)return;const b=btn('',()=>listen(text,after,ids),'round-audio');b.setAttribute('aria-label',label);b.title=label;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>';target.append(b);if(auto){const g=epoch;autoTimer=setTimeout(()=>{if(g===epoch)listen(text,after,ids)},180)}}
- function audioPackControl(){const file=el('input');file.type='file';file.setAttribute('aria-label','AHOJ сургалтын аудио багц');file.hidden=true;const b=btn('Аудио сан',()=>{if(busy)return;clearTimeout(autoTimer);stopCapture();stopPlayback();file.click()},'small-action');b.title='Бэлэн сургалтын аудио багцыг нэг удаа сонгох / шинэчлэх';file.onchange=async()=>{if(busy||!file.files?.[0])return;const generation=epoch;busy=true;b.disabled=true;try{const p=await installCourseAudio(file.files[0],index.audio,(i,n)=>{if(generation===epoch)note('Аудио шалгаж байна: '+i+' / '+n)});if(generation===epoch)note(p.entries.length+' аудио холбогдлоо. Сонсох товчийг дарна уу.')}catch(e){if(generation===epoch)note('Аудио сан нэмээгүй: '+e.message)}finally{file.value='';if(generation===epoch){busy=false;b.disabled=false}}};body.append(b,file)}
+ function audioPackControl(){
+  const queue=index.audio;
+  const box=el('div','','panel'),label=el('p','','muted');label.setAttribute('role','status');
+  const b=btn('Аудио дахин татах',()=>ensureCourseAudio(queue).catch(()=>{}),'small-action');
+  const file=el('input');file.type='file';file.hidden=true;file.setAttribute('aria-label','Нөөц аудио багц');
+  const fallback=btn('Файлаас нэмэх (нөөц)',()=>file.click(),'small-action');fallback.hidden=true;
+  file.onchange=async()=>{if(!file.files?.[0])return;try{const p=await installCourseAudio(file.files[0],queue,(i,n)=>{label.textContent='Аудио шалгаж байна · '+i+'/'+n});label.textContent='Аудио бэлэн · '+p.entries.length;b.hidden=fallback.hidden=true}catch(e){label.textContent=e.message}finally{file.value=''}};
+  box.append(label,b,fallback,file);body.append(box);
+  const off=watchCourseAudio(s=>{
+    if(!box.isConnected){queueMicrotask(()=>off());return}
+    label.textContent=s.phase==='ready'?'Аудио бэлэн · '+s.done:s.phase==='downloading'?'Автомат таталт · '+Math.floor(s.done/s.total*100)+'%':s.phase==='verifying'?'Аудио шалгаж байна · '+s.done+'/'+s.total:s.phase==='error'?s.message:'Аудио сан шалгаж байна…';
+    b.hidden=fallback.hidden=s.phase!=='error';
+  });
+  ensureCourseAudio(queue).catch(()=>{});
+ }
  function reveal(text){if(!text)return;const p=el('p','','cz');p.hidden=true;body.append(btn('Хариулт харах',()=>{assisted=true;p.hidden=false;p.textContent=text;if(speech){speech.hidden=false;paintSpeech(speech.covered)} }),p)}
  function paintSpeech(matched,final=false){if(!speech)return;const set=new Set(matched);speech.spans.forEach((x,i)=>{const hit=set.has(i);x.className=hit?'recognized':final?'missed':'';x.textContent=speech.hidden&&!hit?'•'.repeat(Math.min(7,speech.words[i].length)):speech.words[i]})}
  function setupSpeech(expected,onDone,{hidden=false,strict=true,ipa=null}={}){
