@@ -6,6 +6,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { issueAudioTicket } from './src/utils/audio-ticket.mjs';
 import { config as phoneticsStorageConfig, fetchPack as fetchPhoneticsPack } from './src/utils/private-phonetics-store.mjs';
+import { courseStorageConfig, importCourseAudio, openCourseAudio, COURSE_AUDIO_SIZE } from './src/utils/course-audio-store.mjs';
 import {
   GoogleGenAI,
   ThinkingLevel,
@@ -461,6 +462,31 @@ async function startServer() {
     } catch { res.status(502).json({ error: 'Audio object unavailable or integrity check failed' }); }
   });
 
+  // Generated course audio is private, separate from the original reference recordings.
+  const courseStorage = courseStorageConfig();
+  const courseImportSource = process.env.AHOJ_COURSE_AUDIO_IMPORT_URL || '';
+  const courseReady = courseImportSource
+    ? importCourseAudio(courseStorage, courseImportSource).then((status: string) => {
+        console.info('COURSE_AUDIO_IMPORT: ' + status); return true;
+      }).catch((e: unknown) => {
+        const code = e instanceof Error && /^[A-Z0-9_]+$/.test(e.message) ? e.message : 'TRANSFER_FAILED';
+        console.error('COURSE_AUDIO_IMPORT: ' + code); return false;
+      })
+    : Promise.resolve(true);
+  let coursePending: Promise<Buffer> | null = null;
+  app.get('/api/private-lessons/audio/course', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store').vary('Cookie');
+    const prefix = 'ahoj_private_course=';
+    const cookie = (req.headers.cookie ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
+    if (!isLessonKey(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Course access required' }); return; }
+    if (!courseStorage || !await courseReady) { res.status(503).json({ error: 'Course audio not configured' }); return; }
+    try {
+      if (!coursePending) coursePending = openCourseAudio(courseStorage).finally(() => { coursePending = null; });
+      const bytes = await coursePending;
+      res.type('application/octet-stream').set('Content-Length', String(COURSE_AUDIO_SIZE)).send(bytes);
+    } catch { res.status(502).json({ error: 'Course audio unavailable' }); }
+  });
+
   // Only the existing authenticated private-course owner may obtain a short-lived read ticket.
   app.post('/api/private-lessons/audio/ticket', (req, res) => {
     res.set('Cache-Control', 'private, no-store').vary('Cookie');
@@ -476,7 +502,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'prak2', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'courseaudio2', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
