@@ -48,7 +48,7 @@ export default defineConfig(() => {
           // instead of the reader when a navigation is controlled by Workbox.
           navigateFallbackDenylist: [/^\/cesky-reading-uiux\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/vosk-test.html','**/vosk-assets/**'],
+          globIgnores: ['**/vosk-test.html','**/vosk-assets/**','**/cesky-reading-uiux/**/*.html'],
           runtimeCaching: [
             {
               // Only immutable local Prak trial assets; no microphone or API traffic.
