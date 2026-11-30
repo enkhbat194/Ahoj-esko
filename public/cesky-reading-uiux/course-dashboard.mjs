@@ -1,6 +1,6 @@
-import {openModels} from './offline-models.mjs?v=models1';
+import {openModels} from './offline-models.mjs?v=stt1';
 import {openPhonetics} from './private-phonetics.mjs?v=audio3';
-export const APP_VERSION = 'audio3';
+export const APP_VERSION = 'stt1';
 const LEVELS = ['A0','A1','A2','B1','B2'];
 const TARGETS = [250,1000,2200,3500,5000];
 const GROUPS = ['A Á M','E L P','I Í T','O K S','U Ú Ů','B D N','V J R','C Č Z','Š Ž Ř','Ď Ť Ň','É Ě H','Y Ý Ch','Ó F G','Q W X'];

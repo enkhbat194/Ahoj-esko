@@ -1,0 +1,58 @@
+name: Stage verified WASM diagnostic assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/stage-whisper-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: ahoj-whisper-diagnostic-assets
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ahoj-whisper-wasm-ci
+          run-id: 46386168162
+          github-token: ${{ github.token }}
+          path: verified-runtime
+      - name: Validate exact previously executed WASM artifact and diagnostic
+        run: |
+          set -euo pipefail
+          dir=verified-runtime/public/cesky-reading-uiux/whisper-runtime
+          cd "$dir"
+          echo '4d40bbf2ba3774a94b69294d7569e21fdd2de006185a0f135dccffd76607f79c  ahoj-whisper.mjs' | sha256sum -c -
+          echo '047ecbe66be981149721e5a3d9e2fcc4c95ba91fc6f7d77c5c606e91484c650a  ahoj-whisper.wasm' | sha256sum -c -
+          test "$(cat UPSTREAM_COMMIT)" = a8d002cfd879315632a579e73f0148d06959de36
+          cd "$GITHUB_WORKSPACE"
+          node -e "const r=require('./verified-runtime/stt-evidence/report.json'); if(r.runs[0].engine!=='whisper.cpp-wasm'||r.runs[0].status!=='text-mismatch'||r.blocked.length)process.exit(1)"
+          node scripts/check-offline-stt.mjs
+          node --check public/cesky-reading-uiux/offline-stt-test.mjs
+          node --check public/cesky-reading-uiux/offline-mic.mjs
+          node --check public/cesky-reading-uiux/offline-stt-worker.mjs
+      - name: Stage only exact verified engine files on main
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || { echo 'Main moved; reconcile before staging'; exit 1; }
+          dir=public/cesky-reading-uiux/whisper-runtime
+          mkdir -p "$dir"
+          for name in ahoj-whisper.mjs ahoj-whisper.wasm LICENSE.whisper.cpp SHA256SUMS UPSTREAM_COMMIT; do
+            cp "verified-runtime/$dir/$name" "$dir/$name"
+          done
+          git add -- "$dir/ahoj-whisper.mjs" "$dir/ahoj-whisper.wasm" "$dir/LICENSE.whisper.cpp" "$dir/SHA256SUMS" "$dir/UPSTREAM_COMMIT"
+          if git diff --cached --quiet; then echo 'Runtime already staged'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Stage hash-verified WASM for opt-in STT diagnostic only'
+          git push origin HEAD:main

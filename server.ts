@@ -380,6 +380,20 @@ async function generateLowCostSpeech(params: {
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
+  // Isolate only the existing app's explicit STT diagnostic and its local worker.
+  app.use((req, res, next) => {
+    const prefix = '/cesky-reading-uiux/';
+    const file = req.path.startsWith(prefix) ? req.path.slice(prefix.length) : '';
+    if (file === 'offline-stt-test.html') {
+      res.set('Cross-Origin-Opener-Policy', 'same-origin');
+      res.set('Cache-Control', 'no-store');
+    }
+    if (['offline-stt-test.html', 'offline-stt-test.mjs', 'offline-stt-worker.mjs', 'offline-stt-client.mjs', 'offline-mic.mjs', 'offline-models.mjs', 'speech-pcm.mjs'].includes(file) || file.startsWith('whisper-runtime/')) {
+      res.set('Cross-Origin-Embedder-Policy', 'require-corp');
+      res.set('Cross-Origin-Resource-Policy', 'same-origin');
+    }
+    next();
+  });
 
   // Owner-only draft course. The private source pack is supplied by environment,
   // never by the public repository, public static assets, or a query-string key.
@@ -462,7 +476,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'audio3', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'stt1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
