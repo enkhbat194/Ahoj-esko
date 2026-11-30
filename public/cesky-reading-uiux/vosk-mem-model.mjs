@@ -2,7 +2,7 @@
 export class Model {
  constructor(modelUrl){
   this.ready=false;this.handlers=new Map();this.recognizers=new Map();this.next=0;
-  this.worker=new Worker(new URL('./vosk-assets/vosk-mem-worker.js',import.meta.url));
+  this.worker=new Worker(new URL('./vosk-assets/vosk-mem-worker.js?v=4',import.meta.url));
   this.worker.onmessage=({data:m})=>{
    if(m.event==='load')this.ready=!!m.result;
    const target=m.recognizerId?this.recognizers.get(m.recognizerId):this;

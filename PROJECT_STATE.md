@@ -99,3 +99,6 @@ CI 46392895242 reproduced `Failed to sync file system: Error: FS error` after mo
 
 ## 2026-11-30 — Vosk MEMFS build dependency correction
 CI 46393804493 stopped before actual Vosk testing: Vite 8.4.0 requires esbuild ^0.27.0 or ^0.28.0, incompatible with pinned 0.25.12. Pin 0.28.2 as reported compatible by npm resolver. Do not bypass peer dependencies. Rerun CI; live remains vosk2 until real smoke test passes. DeepSeek chat API is not the speech recognition solution.
+
+## 2026-11-30 — Direct verified Vosk model files (vosk4)
+CI 46394402378 confirmed dependency install, assets and WASM load, but after tar extraction both Chromium and WebKit reported missing model files at /vosk/model. Replaced extractor entirely with per-file gzip assets generated from pinned verified Czech ZIP. Worker validates source manifest, decompressed size and SHA256 for each component, explicitly makes directories, writes to MEMFS with readable permissions and checks stat before Model initialization. Browser cache may reuse compressed assets; no persistent offline guarantee. No changes to lessons, no other AI integration. CI must pass real recognition before deploy.

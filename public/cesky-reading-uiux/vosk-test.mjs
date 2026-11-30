@@ -1,7 +1,7 @@
 import {toMono16k,transcriptMatch} from './speech-pcm.mjs';
 import {createVoskUtterance} from './vosk-utterance.mjs';
 import {loadVoskModel} from './vosk-loader.mjs';
-import {Vosk} from './vosk-mem-model.mjs';
+import {Vosk} from './vosk-mem-model.mjs?v=4';
 const $=id=>document.getElementById(id);
 const status=$('status'),partial=$('partial'),result=$('result'),metrics=$('metrics'),load=$('load'),start=$('start'),stop=$('stop'),cancel=$('cancel'),unload=$('unload'),loading=$('loading');
 let model=null,busy=false,session=null;
@@ -11,10 +11,11 @@ async function init(){
  if(busy||model)return;busy=true;controls();status.textContent='Сервер дээрх загварыг шалгаж байна…';
  const t=performance.now();let candidate;
  try{
-  const url=new URL('./vosk-assets/cs-0.4-rhasspy.tar.gz',location.href).href;
-  const res=await fetch(url,{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(15000)});
-  if(!res.ok||Number(res.headers.get('content-length'))!==46004022)throw Error('Загварын файл дутуу эсвэл серверээс олдсонгүй. HTTP '+res.status);
-  status.textContent='46 MB файл бэлэн. WASM Worker ачаалж байна…';
+  const url=new URL('./vosk-assets/cs-direct-v1/manifest.json',location.href).href;
+  const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)throw Error('Загварын бүртгэл олдсонгүй. HTTP '+res.status);
+  const manifest=await res.json();if(manifest.schema!==1||!manifest.files?.length)throw Error('Загварын бүртгэл буруу.');
+  status.textContent='WASM Worker ачаалж байна…';
   candidate=await loadVoskModel(Vosk,url,{timeoutMs:120000,onStage:s=>{status.textContent='Vosk · '+s}});
   model=candidate;status.textContent='Бэлэн · '+((performance.now()-t)/1000).toFixed(1)+' сек. Одоо ярьж болно.';
  }catch(e){candidate?.terminate();status.textContent=(e?.message||'Загвар ачаалагдсангүй.')+' · Дахин оролдож болно.'}finally{busy=false;controls()}

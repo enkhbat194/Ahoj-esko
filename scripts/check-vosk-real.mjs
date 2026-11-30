@@ -31,7 +31,7 @@ try{
     const {Vosk}=await import('/vosk-mem-model.mjs');
     const {createVoskUtterance}=await import('/vosk-utterance.mjs');
     document.querySelector('#unload').click();
-    const model=await loadVoskModel(Vosk,new URL('/vosk-assets/cs-0.4-rhasspy.tar.gz',location.href).href);
+    const model=await loadVoskModel(Vosk,new URL('/vosk-assets/cs-direct-v1/manifest.json',location.href).href);
     try{const pcm=new Float32Array(await (await fetch('/vosk-assets/fixture.f32')).arrayBuffer());return await new Promise((resolve,reject)=>{const u=createVoskUtterance(model,{onResult:resolve,onError:reject});for(let i=0;i<pcm.length;i+=4096)u.push(pcm.slice(i,i+4096));u.stop()})}finally{model.terminate()}
    });
    console.log(type.name(),'REAL VOSK',JSON.stringify(report));assert.ok(report.text.trim(),'empty transcript');
