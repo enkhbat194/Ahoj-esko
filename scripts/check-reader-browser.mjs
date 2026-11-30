@@ -25,6 +25,16 @@ async function waitForServer() {
   throw new Error("Local Render-like server did not start");
 }
 
+// Current course landing is the authenticated catalog, not legacy chapter slides.
+// This runner has no owner credentials; verify the lock or explicit unavailable state.
+async function assertStageLanding(page) {
+  const root=page.locator(".ah-main-catalog");
+  await root.waitFor({state:"visible",timeout:10000});
+  await root.locator("input[type=password], button:has-text('Дахин шалгах')").first().waitFor({state:"visible",timeout:10000});
+  assert.equal(await page.locator('[data-tab="stages"][aria-current="page"]').count(),1,"Stage tab not active");
+  assert.equal(await page.locator(".chapter-slide").count(),0,"Legacy stage UI unexpectedly visible");
+}
+
 let browser;
 try {
   await waitForServer();
@@ -43,12 +53,12 @@ try {
     await pwa.goto("http://127.0.0.1:17777/", { waitUntil: "domcontentloaded" });
     await pwa.waitForURL("**/cesky-reading-uiux/index.html?tab=stages", { timeout: 10000 });
     assert.equal(await pwa.locator(".premium-home").count(), 0, "Old green React home is still visible");
-    assert.ok(await pwa.locator(".chapter-slide").count() > 0, "New Stage landing page is missing");
+    await assertStageLanding(pwa);
     // Old installed icons can keep ?tab=read: the start page MUST still be stages.
     await pwa.goto("http://127.0.0.1:17777/cesky-reading-uiux/index.html?tab=read", { waitUntil: "domcontentloaded" });
     assert.ok(await pwa.locator('[data-tab="stages"][aria-current="page"]').count() === 1,
       "Legacy ?tab=read PWA starts on the wrong tab");
-    assert.ok(await pwa.locator(".chapter-slide").count() > 0, "Stage content missing at legacy start URL");
+    await assertStageLanding(pwa);
     assert.equal(new URL(pwa.url()).searchParams.get("tab"), "stages",
       "Legacy old PWA URL was not normalized to the Stage landing");
     await pwa.locator('[data-tab="read"]').click();
@@ -72,8 +82,7 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    assert.ok(await page.locator(".chapter-slide").count() > 0,
-      "New Stage home should be the default at every viewport");
+    await assertStageLanding(page);
     await page.locator('[data-tab="read"]').click();
     await page.locator(".book-card").first().click();
     await page.locator("#detailContinueBtn").click();
@@ -99,6 +108,12 @@ try {
       "Czech guided reading microphone switch missing");
     assert.equal(await page.locator("#ar-word-help").count(), 1,
       "Stuck-word speaker helper missing");
+    await page.locator("#ar-prak").click();
+    const prakDialog=page.getByRole("dialog",{name:"Prak дуудлага туршилт"});
+    await prakDialog.waitFor({state:"visible"});
+    assert.ok((await prakDialog.innerText()).includes("баталгаажсан оноо биш"));
+    await prakDialog.getByRole("button",{name:"Хаах",exact:true}).click();
+    await prakDialog.waitFor({state:"detached"});
     assert.equal(await page.locator("#ar-seek").isDisabled(), true,
       "Untimed demo TTS must not fake native seek controls");
     assert.equal(await page.locator("#ar-back").isDisabled(), true,

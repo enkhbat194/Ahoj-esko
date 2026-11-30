@@ -9,5 +9,5 @@ for text,target in [("Dobrý den","dobrýden"),("citrón","cytrón"),("rada","ra
     subprocess.run(["ffmpeg","-v","error","-y","-i",str(src),"-ac","1","-ar","16000",str(wav)],check=True)
     wave,sr=torchaudio.load(str(wav));lp,x,fallback=g.audio_logits(model,wav)
     with torch.inference_mode(): logits=model(x).numpy()
-    rows.append(dict(name=text,target=target,pcm=wave[0].tolist(),frames=x.tolist(),logits=logits.tolist(),fallback=fallback,pathMean=g.alignment(lp,target)["pathMean"]))
+    rows.append(dict(name=text,target=target,pcm=wave[0].tolist(),frames=x.reshape(len(x),-1).tolist(),logits=logits.tolist(),fallback=fallback,pathMean=g.alignment(lp,target)["pathMean"]))
 (out/"fixture.json").write_text(json.dumps(rows))
