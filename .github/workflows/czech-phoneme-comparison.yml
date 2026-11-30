@@ -1,0 +1,55 @@
+name: Czech phoneme engine comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/czech-phoneme-comparison.yml'
+      - 'scripts/check-czech-phoneme-engines.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [prak, but, wav2vec]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+      - name: Install CPU runtime
+        if: matrix.engine != 'but'
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.6.0+cpu' 'torchaudio==2.6.0+cpu'
+          python -m pip install 'numpy<2' soundfile
+      - name: Prepare pinned Prak CV model
+        if: matrix.engine == 'prak'
+        run: |
+          git clone https://github.com/vaclavhanzl/prak.git /tmp/prak
+          git -C /tmp/prak checkout f1ced4a8ee09b073dc287913c6c3acb2ecb42bdf
+      - name: Prepare BUT research-only Czech model
+        if: matrix.engine == 'but'
+        run: |
+          curl -fL --retry 2 --max-time 120 https://speech.fit.vut.cz/files/software/phnrec_v2_21.tgz -o /tmp/phnrec.tgz
+          mkdir /tmp/phnrec
+          python -c 'import tarfile; tarfile.open("/tmp/phnrec.tgz").extractall("/tmp/phnrec",filter="data")'
+          makefile=$(find /tmp/phnrec -name makefile.lin | head -1)
+          test -n "$makefile"
+          cd "$(dirname "$makefile")"
+          make -f makefile_noblas.lin
+      - name: Prepare Wav2Vec2 phoneme runtime
+        if: matrix.engine == 'wav2vec'
+        run: python -m pip install 'transformers==4.51.3' 'phonemizer==3.3.0' 'safetensors'
+      - name: Run independent recognition
+        run: python scripts/check-czech-phoneme-engines.py ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: czech-phonemes-${{ matrix.engine }}
+          path: phoneme-evidence/
+          if-no-files-found: warn
