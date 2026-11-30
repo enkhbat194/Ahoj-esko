@@ -140,3 +140,6 @@ Owner requested zero per-device manual file import. Actual Drive pack AHOJ_COURS
 
 ## 2026-12-01 — R2 named upload recovery
 R2 credentials configured; remote connector-source transfer returned SOURCE_HTTP_403, temporary URL cleared. Owner uploaded audio/course/AHOJ_COURSE_AUDIO.ahoj in existing private bucket (dashboard screenshot; remote bytes not yet verified). 01e3bbc preserves immutable key, falls back on 404 to exact uploaded name for GET only; same size/SHA guard. Local Node mock tests with actual 38,230,967-byte pack passed canonical read, named fallback, 403 rejection, corrupt-pack rejection and key/write restrictions. 4573d7a adds nonblocking startup verification and shared pending read. NEXT: deploy and inspect COURSE_AUDIO_STORAGE: VERIFIED, then verify automatic iOS install. No credential, public access or other lesson changes.
+
+## 2026-12-01 — Clean app settings / retire Whisper
+Keep Prak, Vosk pilot and browser STT fallback. Remove obsolete Whisper public files, old build/CI and mic diagnostics entry. Exact OPFS migration only removes ahoj-whisper-models-v1 and ahoj-whisper-choice. Settings simplified: speech engines, phonetics, one update action, collapsible data stats; obsolete phase status removed. Version clean1. No course data deletion. Verify CI and deploy.

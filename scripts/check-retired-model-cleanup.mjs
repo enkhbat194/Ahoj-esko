@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {removeRetiredWhisper} from '../public/cesky-reading-uiux/retired-model-cleanup.mjs';
+const calls=[],preferences={removeItem:k=>calls.push(['pref',k])};
+const result=await removeRetiredWhisper({storage:{getDirectory:async()=>({removeEntry:async(...a)=>calls.push(a)})},preferences});
+assert.equal(result.removed,true);
+assert.deepEqual(calls,[['ahoj-whisper-models-v1',{recursive:true}],['pref','ahoj-whisper-choice']]);
+const no=await removeRetiredWhisper({storage:{getDirectory:async()=>({removeEntry:async()=>{throw new DOMException('absent','NotFoundError')}})},preferences});
+assert.equal(no.removed,false);assert.equal(no.error,undefined);
+const fail=await removeRetiredWhisper({storage:{getDirectory:async()=>({removeEntry:async()=>{throw new Error('blocked')}})},preferences});
+assert.equal(fail.error,'blocked');
+console.log('PASS retired-model cleanup restricted to Whisper directory and preference');
