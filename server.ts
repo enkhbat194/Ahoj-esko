@@ -429,6 +429,13 @@ async function startServer() {
   });
 
 
+  // Bump this marker and the versioned UI imports on every UI release.
+  app.get('/api/app-version', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const commit = process.env.RENDER_GIT_COMMIT ?? '';
+    res.json({ version: 'dashboard1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
