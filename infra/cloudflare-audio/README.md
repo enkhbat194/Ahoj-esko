@@ -1,0 +1,5 @@
+# Private audio Worker — staged only
+
+Do not deploy until an existing Cloudflare account and private R2 bucket are confirmed. The name `ahoj-audio` is proposed, not an existing resource. The R2 object key is `audio/phonetics/cd1-v1.json`. No private audio, API tokens or account IDs belong in this repository.
+
+Configure a random 32-byte hex secret as `AUDIO_TICKET_SECRET` through the Worker Secrets UI. A future authenticated Render ticket issuer must share that secret through its private environment and sign `v1|/v1/phonetics|<expiryUnixSeconds>` with HMAC-SHA256 using the decoded hex bytes. The browser gets only the limited ticket `v1.<expiry>.<signatureHex>` and sends it as an Authorization Bearer header. Never pass secret or ticket in URL query strings. Maximum ticket lifetime 24 hours; use shorter duration for production. Token issuance and PWA switch are intentionally not implemented until a real Worker endpoint is deployed and authenticated tests pass. R2 must remain private. Existing Render transport remains unchanged. Current app shell still uses Render.
