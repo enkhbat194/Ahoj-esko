@@ -48,7 +48,7 @@ export default defineConfig(() => {
           // instead of the reader when a navigation is controlled by Workbox.
           navigateFallbackDenylist: [/^\/cesky-reading-uiux\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/offline-stt-test.html'],
+          globIgnores: ['**/offline-stt-test.html','**/vosk-test.html','**/vosk-assets/**'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
