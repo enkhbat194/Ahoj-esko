@@ -53,3 +53,33 @@ export async function installCourseAudio(file,queue,progress){
   await storage('readwrite',s=>s.put(pack,'course'));
   revision++;current=indexed(pack);return current;
 }
+
+const COURSE_SIZE=38230967;
+const COURSE_SHA='7bb7f90a90c38bf4371c0be65d97509602af0a5e7d6cd30d07fb90ee3845e444';
+let remotePending=null;
+let audioStatus={phase:'idle',done:0,total:3220};
+const listeners=new Set();
+function report(phase,done=0,total=3220,message=''){audioStatus={phase,done,total,message};for(const fn of listeners){try{fn(audioStatus)}catch{}}}
+export function watchCourseAudio(fn){listeners.add(fn);fn(audioStatus);return()=>listeners.delete(fn)}
+export function getCourseAudioStatus(){return audioStatus}
+export async function ensureCourseAudio(queue,fetcher=fetch){
+  if(remotePending)return remotePending;
+  remotePending=(async()=>{
+    report('checking');
+    const saved=await loadCourseAudio().catch(()=>null);
+    if(saved?.entries?.length===3220&&saved.file?.size===COURSE_SIZE&&saved.entries.every(e=>queue.get(e.id)?.text_cs===e.text_cs)){
+      report('ready',3220,3220);return saved;
+    }
+    report('downloading',0,COURSE_SIZE);
+    const response=await fetcher('/api/private-lessons/audio/course',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(240000)});
+    if(!response.ok||!response.body)throw Error(response.status===503?'Аудио серверт хараахан бэлэн биш.':'Аудио татахад алдаа: '+response.status);
+    const size=response.headers.get('content-length');if(size!==null&&Number(size)!==COURSE_SIZE)throw Error('Аудио багцын хэмжээ зөрсөн.');
+    const bytes=new Uint8Array(COURSE_SIZE);let offset=0;
+    const reader=response.body.getReader();
+    try{for(;;){const {done,value}=await reader.read();if(done)break;if(offset+value.length>COURSE_SIZE)throw Error('Аудио багц хэт том.');bytes.set(value,offset);offset+=value.length;report('downloading',offset,COURSE_SIZE)}}catch(e){await reader.cancel().catch(()=>{});throw e}finally{reader.releaseLock()}
+    if(offset!==COURSE_SIZE||await digest(bytes)!==COURSE_SHA)throw Error('Аудио багц бүрэн бус эсвэл өөрчлөгдсөн.');
+    const installed=await installCourseAudio(new Blob([bytes],{type:'application/octet-stream'}),queue,(i,n)=>report('verifying',i,n));
+    report('ready',installed.entries.length,installed.entries.length);return installed;
+  })().catch(e=>{report('error',0,3220,e.message);throw e}).finally(()=>{remotePending=null});
+  return remotePending;
+}
