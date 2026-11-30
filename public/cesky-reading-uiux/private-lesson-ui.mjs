@@ -277,7 +277,7 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   const e=terms[vocabIntroPage];frame('Шинэ үгс',(vocabIntroPage+1)+' / '+terms.length);dialog.classList.add('vocab-intro');
   const bar=el('div','','vocab-progress');bar.setAttribute('aria-label','Үгийн ахиц');for(let i=0;i<terms.length;i++)bar.append(el('span','',i===vocabIntroPage?'active':''));dialog.insertBefore(bar,body);
   const hero=el('div','','vocab-hero');const placeholder=el('span',Array.from(e.term_cs.trim())[0]?.toLocaleUpperCase('cs-CZ')||'','vocab-placeholder');placeholder.setAttribute('aria-hidden','true');hero.append(placeholder);
-  const image=safeTermImage(e.term_image_url);if(image){const img=el('img');img.alt=e.term_mn;img.decoding='async';img.onload=()=>{placeholder.hidden=true};img.onerror=()=>img.remove();hero.append(img)}
+  const image=safeTermImage(e.term_image_url);if(image){const img=el('img');img.alt=e.term_mn;img.decoding='async';img.onload=()=>{placeholder.hidden=true};img.onerror=()=>img.remove();img.src=image;hero.append(img)}
   const copy=el('div','','vocab-copy');copy.append(el('h2',e.term_cs,'vocab-term'));if(typeof e.term_ipa==='string'&&e.term_ipa.trim())copy.append(el('p',e.term_ipa,'vocab-ipa'));audio(e.term_cs,null,true,e.word_audio_id?[e.word_audio_id]:[],'Үгийн дуудлага сонсох',copy);copy.append(el('p',e.term_mn,'vocab-meaning'));body.append(hero,copy);
   if(vocabIntroPage===0)audioPackControl();
   const go=(delta)=>{const n=vocabIntroPage+delta;if(n>=0&&n<terms.length){vocabIntroPage=n;renderVocabIntro(terms)}};
