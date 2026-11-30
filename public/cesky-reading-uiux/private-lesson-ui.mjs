@@ -49,19 +49,57 @@ export function mountPrivateLesson(root=document.body,{showLaunch=true,progress=
 .ah-private .body.is-speech .speech-target{font-size:23px;padding:0}
 .ah-private .body.is-speech>h2{margin:0}
 @media(max-height:700px){.ah-private .body.is-speech{gap:5px}.ah-private .body.is-speech .panel{padding:8px}.ah-private .body.is-speech .round-audio{width:40px;height:40px}.ah-private .body.is-speech>h2{font-size:15px}.ah-private .body.is-speech .small-action{min-height:36px}}
+
+/* AHOJ approved full-bleed vocabulary introduction, scoped to this view. */
+/* The text-first state is the finished layout when an optional photo is absent. */
+.ah-private.vocab-intro .top{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px}
+.ah-private.vocab-intro .top .lesson-name{text-align:center;font-size:18px;font-weight:750;overflow-wrap:normal}
+.ah-private.vocab-intro .top .vocab-back{width:44px;height:44px;border-radius:50%;font-size:27px;padding:0}
+.ah-private.vocab-intro .vocab-count{font-size:14px;font-weight:700;padding:8px 12px;border-radius:20px;background:#fffdf8;color:#102c29;font-variant-numeric:tabular-nums}
+.ah-private.vocab-intro .body:not(.has-vocab-image){justify-content:safe center;background:radial-gradient(ellipse at 50% 18%,#fdfcf9,transparent 72%)}
+.ah-private.vocab-intro .body:not(.has-vocab-image) .vocab-copy{gap:16px;padding-block:20px}
+.ah-private.vocab-intro .body:not(.has-vocab-image) .vocab-term{font-size:clamp(32px,12vw,60px)}
+.ah-private.vocab-intro .vocab-progress .past{background:#7eb9a4}
+.ah-private.vocab-intro .vocab-swipe-hint{font-size:12px;color:#48635b;text-align:center;margin:0 0 5px}
+.ah-private.vocab-intro .vocab-hero[hidden]{display:none!important}
+
+.ah-private.vocab-intro{background:#f6f3ec;color:#102c29;padding:max(9px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom));gap:8px}
+.ah-private.vocab-intro .top,.ah-private.vocab-intro>.muted,.ah-private.vocab-intro .message,.ah-private.vocab-intro .dock{margin-inline:16px}
+.ah-private.vocab-intro .top button,.ah-private.vocab-intro .dock button{color:#102c29;background:#fffdf8;border:1px solid #d9dfd8;box-shadow:0 3px 12px #102c2910}
+.ah-private.vocab-intro .muted,.ah-private.vocab-intro .message{color:#48635b}
+.ah-private.vocab-intro .body{gap:0;justify-content:flex-start;touch-action:pan-y}
+.ah-private.vocab-intro .vocab-progress{display:flex;gap:5px;margin:0 16px 8px}
+.ah-private.vocab-intro .vocab-progress span{flex:1;height:5px;border-radius:6px;background:#d6ddd7}
+.ah-private.vocab-intro .vocab-progress .active{background:#00624d}
+.ah-private.vocab-intro .vocab-hero{flex:1 0 180px;min-height:180px;max-height:52vh;position:relative;overflow:hidden;background:radial-gradient(ellipse at 24% 12%,#fffdf8,transparent 70%),linear-gradient(145deg,#cbded6,#a4c8b8);display:grid;place-items:center}
+.ah-private.vocab-intro .vocab-hero:after{content:'';position:absolute;inset:auto 0 0;height:28%;background:linear-gradient(transparent,#f6f3ec);pointer-events:none}
+.ah-private.vocab-intro .vocab-hero img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.ah-private.vocab-intro .vocab-placeholder{font-size:clamp(64px,24vw,116px);font-weight:650;color:#005c48;opacity:.78;letter-spacing:-.05em}
+.ah-private.vocab-intro .vocab-copy{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 20px 14px;gap:6px}
+.ah-private.vocab-intro .vocab-copy .vocab-term{font-size:clamp(30px,10vw,50px);font-weight:760;line-height:1.13;color:#102c29;margin:0;overflow-wrap:anywhere}
+.ah-private.vocab-intro .vocab-ipa{font-size:15px;color:#48635b;margin:0}
+.ah-private.vocab-intro .vocab-meaning{font-size:20px;font-weight:650;line-height:1.35;color:#102c29;background:#e9e5dc;border-radius:20px;padding:9px 18px;margin:4px 0}
+.ah-private.vocab-intro .round-audio{width:56px;height:56px;color:#fff;background:#005c48;border:0;box-shadow:0 5px 14px #005c4833}
+.ah-private.vocab-intro .dock .vocab-nav{display:flex;flex-wrap:nowrap;gap:10px;align-items:center}
+.ah-private.vocab-intro .dock .vocab-nav button{flex:none;min-width:44px;min-height:48px}
+.ah-private.vocab-intro .dock .vocab-nav .primary{flex:1;color:#fff;background:#005c48;border:0}
+.ah-private.vocab-intro button:focus-visible{outline:3px solid #177b64;outline-offset:2px}
+.ah-private.vocab-intro .audio-pack-control{margin:0 16px;background:#fffdf8;border-color:#d6ddd7;backdrop-filter:none;padding:8px}
+.ah-private.vocab-intro .audio-pack-control button{color:#005c48;background:#fffdf8;border-color:#d6ddd7}
+@media(max-height:650px){.ah-private.vocab-intro .vocab-hero{min-height:120px;flex-basis:120px}.ah-private.vocab-intro .vocab-copy{gap:3px;padding-bottom:4px}.ah-private.vocab-intro .round-audio{width:44px;height:44px}.ah-private.vocab-intro .vocab-meaning{font-size:17px;padding:6px 12px}.ah-private.vocab-intro .dock .vocab-nav button{min-height:44px}}
 `;document.head.append(style);
  const launch=el('button','Хувийн хичээл','ah-private-launch');if(showLaunch)root.append(launch);
  let index,lesson,step=0,page=0,events=[],assisted=false,busy=false,timer,recognition,epoch=0,missed=[],retrying=false,recallList=[],speech=null,media=null,audioContext=null,meterFrame=0,autoTimer=0,attempts=[], review={}, captureGeneration=0, playbackGeneration=0, meterTask=null, watchdog=0, audioPlaying=false, prakCapture=null, prakPending=false, voskAbort=null;
  const btn=(txt,fn,cls='')=>{const b=el('button',txt,cls);b.type='button';b.onclick=fn;if(txt==='Микрофон'){b.className+=' round-mic';b.setAttribute('aria-label',txt);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>'}return b};
  const cancel=()=>{epoch++;clearTimeout(timer);clearTimeout(autoTimer);stopCapture();stopPlayback();speech=null;busy=false};
  const close=()=>{cancel();dialog.close()};dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
- let body,dock,msg,coursePlayer=null,courseURL=null;
+ let body,dock,msg,coursePlayer=null,courseURL=null,vocabIntroSeen=false,vocabIntroPage=0;
  loadCourseAudio().catch(()=>{});
- function frame(title,sub='') {cancel();dialog.replaceChildren();const top=el('div','','row top');top.append(btn('Гарах',close),el('strong',title,'lesson-name'));dialog.append(top);if(sub)dialog.append(el('div',sub,'muted'));body=el('div','','body');dock=el('div','','dock');msg=el('div','','message');msg.setAttribute('role','status');dialog.append(body,msg,dock)}
+ function frame(title,sub='') {cancel();dialog.classList.remove('vocab-intro');dialog.replaceChildren();const top=el('div','','row top');top.append(btn('Гарах',close),el('strong',title,'lesson-name'));dialog.append(top);if(sub)dialog.append(el('div',sub,'muted'));body=el('div','','body');dock=el('div','','dock');msg=el('div','','message');msg.setAttribute('role','status');dialog.append(body,msg,dock)}
  function note(t){msg.textContent=t}
  function load(){frame('Хувийн сургалт','Ноорог · өгөгдөл төхөөрөмжөөс гарахгүй');body.append(el('h2','PHASE 5 багц сонгох'),el('p','ZIP-ийг задлаад AHOJ_UNIFIED_DATA.json файлыг сонгоно.'));const file=el('input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Сургалтын JSON файл');body.append(file);file.onchange=async()=>{const generation=epoch;try{const f=file.files[0];if(!f)return;if(f.size>64*1024*1024)throw Error('Файл хэт том');const data=JSON.parse(await f.text());if(generation!==epoch)return;const next=inspectLessonPack(data);if(next.issues.length)throw Error('Бүтцийн зөрчил: '+next.issues.length);index=next;pick()}catch(e){if(generation===epoch)note('Унших боломжгүй: '+e.message)}};if(index)dock.append(btn('Өмнө нээсэн багц',pick,'primary'))}
- function pick(){frame('Хичээл сонгох',index.counts.core+' үндсэн хичээл · Ноорог');const levels=el('select');levels.setAttribute('aria-label','Түвшин');for(const level of ['A0','A1','A2','B1','B2'])levels.append(new Option(level,level));const list=el('select');list.setAttribute('aria-label','Хичээл');function fill(){list.replaceChildren();for(const l of index.lessons.values())if(!l.alphabet?.length&&l.id.startsWith(levels.value+'-'))list.append(new Option(l.id+' — '+(l.objective_mn||''),l.id))}levels.onchange=fill;fill();body.append(el('h2','Сургалтын дараалал'),levels,list,el('p','Үсэг, авиа болон үндсэн сургалт.','muted'));dock.append(btn('Эхлэх',()=>{if(!list.value)return;lesson=selectDraftLesson(index,list.value);attempts=[];review={};step=page=0;events=[];missed=[];retrying=false;recallList=[];render()},'primary'),btn('Өөр багц сонгох',load))}
- function open(data,id){const checked=inspectLessonPack(data);if(checked.issues.length)throw Error('Invalid lesson pack');index=checked;const raw=id.startsWith('A0-ALPHA-G')?groupAlphabet(data).find(g=>g.id===id):index.lessons.get(id);lesson=raw?.alphabet?.length?{kind:"private-draft",id,objective_mn:raw.objective_mn,alphabet:true,steps:raw.exercises.map(e=>{const letter=raw.alphabet.find(a=>e.id.startsWith(a.id+"-S"));if(!letter)throw Error("Missing letter");return {...e,screen:"alphabet",letterRecord:letter}})}:selectDraftLesson(index,id);attempts=[];review={};if(lesson.kind!=='private-draft')return;if(!dialog.open)dialog.showModal();step=page=0;events=[];missed=[];retrying=false;recallList=[];assisted=false;const saved=progress?.get(id);if(saved&&saved.events.length<lesson.steps.length&&saved.total===lesson.steps.length&&saved.events.every((e,i)=>e.id===lesson.steps[i].id)){events=saved.events.map(e=>({...e}));step=events.length}render()}
+ function pick(){frame('Хичээл сонгох',index.counts.core+' үндсэн хичээл · Ноорог');const levels=el('select');levels.setAttribute('aria-label','Түвшин');for(const level of ['A0','A1','A2','B1','B2'])levels.append(new Option(level,level));const list=el('select');list.setAttribute('aria-label','Хичээл');function fill(){list.replaceChildren();for(const l of index.lessons.values())if(!l.alphabet?.length&&l.id.startsWith(levels.value+'-'))list.append(new Option(l.id+' — '+(l.objective_mn||''),l.id))}levels.onchange=fill;fill();body.append(el('h2','Сургалтын дараалал'),levels,list,el('p','Үсэг, авиа болон үндсэн сургалт.','muted'));dock.append(btn('Эхлэх',()=>{if(!list.value)return;lesson=selectDraftLesson(index,list.value);attempts=[];review={};step=page=0;vocabIntroSeen=false;vocabIntroPage=0;events=[];missed=[];retrying=false;recallList=[];render()},'primary'),btn('Өөр багц сонгох',load))}
+ function open(data,id){const checked=inspectLessonPack(data);if(checked.issues.length)throw Error('Invalid lesson pack');index=checked;const raw=id.startsWith('A0-ALPHA-G')?groupAlphabet(data).find(g=>g.id===id):index.lessons.get(id);lesson=raw?.alphabet?.length?{kind:"private-draft",id,objective_mn:raw.objective_mn,alphabet:true,steps:raw.exercises.map(e=>{const letter=raw.alphabet.find(a=>e.id.startsWith(a.id+"-S"));if(!letter)throw Error("Missing letter");return {...e,screen:"alphabet",letterRecord:letter}})}:selectDraftLesson(index,id);attempts=[];review={};if(lesson.kind!=='private-draft')return;if(!dialog.open)dialog.showModal();step=page=0;vocabIntroSeen=false;vocabIntroPage=0;events=[];missed=[];retrying=false;recallList=[];assisted=false;const saved=progress?.get(id);if(saved&&saved.events.length<lesson.steps.length&&saved.total===lesson.steps.length&&saved.events.every((e,i)=>e.id===lesson.steps[i].id)){events=saved.events.map(e=>({...e}));step=events.length}render()}
  function record(id,status){const core=lesson.steps[step]?.id===id;events.push({id,status,...(core&&Object.keys(review).length?{review:{...review}}:{})})}
  function addReview(kind){review[kind]=Math.min(100,(review[kind]||0)+1)}
  function addAttempt(a,kind='objective'){attempts.push(a);addReview(kind)}
@@ -232,7 +270,35 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
  else if(e.role==='DISCRIMINATE'){title();choice();dock.append(btn('Алгасах',skip,'small-action'));}
  else if(e.role==='SAY_LETTER'){title();show(a.ipa,'cz');show(a.note_mn,'muted');setupSpeech('',()=>{}, {strict:false,ipa:a.ipa});dock.append(btn('Микрофон',mic,'primary'),practiceNextButton('Дараах'),btn('Алгасах',skip,'small-action'));}
  else if(e.role==='SAY_WORD'){show(a.example_mn,'muted');setupSpeech(a.example_cs,next);audio(a.example_cs,mic,true,[a.word_audio_id]);dock.append(btn('Микрофон',mic,'primary'),practiceNextButton('Дараах'),btn('Алгасах',skip,'small-action'));}}
- function render(){const e=lesson.steps[step];frame(lesson.objective_mn||'Хичээл',(step+1)+' / '+lesson.steps.length);const bar=el('div','','bar');for(let i=0;i<(lesson.alphabet?6:lesson.steps.length);i++){const current=lesson.alphabet?step%6:step;const previous=lesson.steps[lesson.alphabet?step-current+i:i];const completed=previous&&events.some(v=>v.id===previous.id&&['correct','recognized','recall-complete'].includes(v.status));bar.append(el('span','',i===current?'current':i<current&&completed?'past':''))}dialog.insertBefore(bar,body);body.append(el('h2',e.prompt_mn||'Дасгал'));const panel=el('div','','panel');body.append(panel);const show=(s,cls='')=>{if(s)panel.append(el('p',s,cls))};const skip=()=>next('skipped');
+
+ // Collect existing focus words only. This presentation is not a graded exercise.
+ function introTerms(){
+  const seen=new Set(), terms=[];
+  for(const e of lesson.steps){
+   if(e.screen!=='listen-repeat'||typeof e.term_cs!=='string'||!e.term_cs.trim()||typeof e.term_mn!=='string'||!e.term_mn.trim())continue;
+   const key=e.term_cs.trim().normalize('NFC')+'\u0000'+e.term_mn.trim().normalize('NFC');
+   if(seen.has(key))continue;seen.add(key);terms.push(e);
+  }
+  return terms;
+ }
+ function safeTermImage(value){
+  if(typeof value!=='string'||!value.trim())return null;
+  try{const u=new URL(value,document.baseURI);return u.origin===location.origin&&/^https?:$/.test(u.protocol)?u.href:null}catch{return null}
+ }
+ function renderVocabIntro(terms){
+  const e=terms[vocabIntroPage];frame('Шинэ үгс');dialog.classList.add('vocab-intro');
+  const top=dialog.querySelector('.top'),back=top.querySelector('button');back.textContent='‹';back.classList.add('vocab-back');back.setAttribute('aria-label','Хичээлээс гарах');top.append(el('span',(vocabIntroPage+1)+' / '+terms.length,'vocab-count'));
+  const bar=el('div','','vocab-progress');bar.setAttribute('aria-label','Үгийн ахиц');for(let i=0;i<terms.length;i++)bar.append(el('span','',i===vocabIntroPage?'active':i<vocabIntroPage?'past':''));dialog.insertBefore(bar,body);
+  const hero=el('div','','vocab-hero');hero.hidden=true;
+  const image=safeTermImage(e.term_image_url);if(image){const img=el('img');const viewBody=body;img.alt=e.term_mn;img.decoding='async';img.onload=()=>{if(!hero.isConnected)return;hero.hidden=false;viewBody.classList.add('has-vocab-image')};img.onerror=()=>{img.remove();hero.hidden=true;viewBody.classList.remove('has-vocab-image')};hero.append(img);img.src=image}
+  const copy=el('div','','vocab-copy');copy.append(el('h2',e.term_cs,'vocab-term'));if(typeof e.term_ipa==='string'&&e.term_ipa.trim())copy.append(el('p',e.term_ipa,'vocab-ipa'));audio(e.term_cs,null,true,e.word_audio_id?[e.word_audio_id]:[],'Үгийн дуудлага сонсох',copy);copy.append(el('p',e.term_mn,'vocab-meaning'));body.append(hero,copy);
+  if(vocabIntroPage===0)audioPackControl();
+  const go=(delta)=>{const n=vocabIntroPage+delta;if(n>=0&&n<terms.length){vocabIntroPage=n;renderVocabIntro(terms)}};
+  const nav=el('div','','row vocab-nav');const prev=btn('‹',()=>go(-1));prev.setAttribute('aria-label','Өмнөх үг');prev.disabled=vocabIntroPage===0;
+  const last=vocabIntroPage===terms.length-1;const forward=btn(last?'Дасгал эхлэх':'Дараах',()=>{if(last){vocabIntroSeen=true;render()}else go(1)},'primary');const right=btn('›',()=>go(1));right.setAttribute('aria-label','Дараагийн үг');right.disabled=last;nav.append(prev,forward,right);dock.append(el('p','Хажуу тийш гүйлгэнэ','vocab-swipe-hint'),nav);
+  let start=null;body.addEventListener('touchstart',ev=>{if(ev.touches.length!==1||ev.target.closest('button,input,select')){start=null;return}const t=ev.touches[0];start=[t.clientX,t.clientY]},{passive:true});body.addEventListener('touchend',ev=>{if(!start||!ev.changedTouches.length)return;const t=ev.changedTouches[0],dx=t.clientX-start[0],dy=t.clientY-start[1];start=null;if(Math.abs(dx)>48&&Math.abs(dx)>1.5*Math.abs(dy))go(dx<0?1:-1)},{passive:true});body.addEventListener('touchcancel',()=>{start=null},{passive:true});
+ }
+ function render(){if(!lesson.alphabet&&step===0&&!vocabIntroSeen){const terms=introTerms();if(terms.length){renderVocabIntro(terms);return}vocabIntroSeen=true}const e=lesson.steps[step];frame(lesson.objective_mn||'Хичээл',(step+1)+' / '+lesson.steps.length);const bar=el('div','','bar');for(let i=0;i<(lesson.alphabet?6:lesson.steps.length);i++){const current=lesson.alphabet?step%6:step;const previous=lesson.steps[lesson.alphabet?step-current+i:i];const completed=previous&&events.some(v=>v.id===previous.id&&['correct','recognized','recall-complete'].includes(v.status));bar.append(el('span','',i===current?'current':i<current&&completed?'past':''))}dialog.insertBefore(bar,body);body.append(el('h2',e.prompt_mn||'Дасгал'));const panel=el('div','','panel');body.append(panel);const show=(s,cls='')=>{if(s)panel.append(el('p',s,cls))};const skip=()=>next('skipped');
   if(e.screen==='alphabet'){alphabetStep(e,panel,show)}
   else if(e.screen==='listen-repeat'){if(e.term_cs){const term=el('div','','row');term.append(el('p',e.term_cs,'cz'));if(e.word_audio_id)audio(e.term_cs,null,false,[e.word_audio_id],'Үг сонсох',term);panel.append(term)}show(e.term_mn,'muted');show(e.mn);setupSpeech(e.expected_cs||e.cs,next);audio(e.cs,mic,true,e.audio_ids,'Өгүүлбэр сонсох');dock.append(btn('Микрофон',mic,'primary'),practiceNextButton('Дараах'),btn('Алгасах',skip,'small-action'));}
   else if(e.screen==='gap'){show(e.masked_cs,'cz');show(e.mn);for(const o of e.options)body.append(btn(o,()=>{if(busy)return;if(evaluateObjective(e,o)==='correct'){note('Зөв');delayed(()=>next('correct'))}else{addAttempt({target:e.answer,heard:o,missing:[]});note('Дахин сонгоорой')}}));dock.append(btn('Алгасах',skip));}
