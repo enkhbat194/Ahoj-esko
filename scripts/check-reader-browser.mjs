@@ -194,7 +194,7 @@ try {
         start(){this.state='recording'}
         stop(){if(this.state!=='recording')return;this.state='inactive';this.ondataavailable?.({data:new Blob([buf],{type:this.mimeType})});this.onstop?.()}
       };
-      const {mountPrivateLesson}=await import('/cesky-reading-uiux/private-lesson-ui.mjs?v=prak2');
+      const {mountPrivateLesson}=await import('/cesky-reading-uiux/private-lesson-ui.mjs?v=speech3');
       const id='A0-QA-L1',letters=[{id:'QA-A',letter:'A',ipa:'/a/',note_mn:'Богино эгшиг.'},{id:'QA-AA',letter:'Á',ipa:'/aː/',note_mn:'Урт эгшиг.'}];
       const data={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[],lessons:[{id,objective_mn:'QA',alphabet:letters,exercises:letters.map(a=>({id:a.id+'-S04',lesson_id:id,role:'SAY_LETTER',prompt_mn:'Авиа хэлээрэй'}))}]};
       mountPrivateLesson(document.body,{showLaunch:false}).open(data,id);

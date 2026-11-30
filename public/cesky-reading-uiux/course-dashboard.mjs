@@ -1,6 +1,6 @@
 import {removeRetiredWhisper} from './retired-model-cleanup.mjs';
 import {openPhonetics} from './private-phonetics.mjs?v=audio3';
-export const APP_VERSION = 'clean1';
+export const APP_VERSION = 'speech3';
 const LEVELS = ['A0','A1','A2','B1','B2'];
 const TARGETS = [250,1000,2200,3500,5000];
 const GROUPS = ['A Á M','E L P','I Í T','O K S','U Ú Ů','B D N','V J R','C Č Z','Š Ž Ř','Ď Ť Ň','É Ě H','Y Ý Ch','Ó F G','Q W X'];
@@ -49,7 +49,7 @@ export function openDashboard(){
   const release=el('section');release.append(el('h3','Аппын хувилбар'));const version=el('p','Ачаалсан UI: '+APP_VERSION);const remote=el('p','Серверийг шалгаж байна…','muted');const versionStatus=el('p','','muted');versionStatus.setAttribute('role','status');
   const check=button('Шинэчлэлт шалгах',()=>checkVersion(),'wide');const reload=button('Шинэ хувилбар ачаалах',()=>reloadApp(),'primary');release.append(version,remote,versionStatus,reload);
   const data=el('section');data.append(el('h3','Аппад холбогдсон бодит дата'));const dataStatus=el('p','Уншиж байна…','muted');dataStatus.setAttribute('role','status');const stats=el('div');const refresh=button('Дата дахин шалгах',()=>loadData(),'wide');data.append(dataStatus,stats,refresh);
-  const models=el('section');models.append(el('h3','Яриа ба дуудлага'),el('p','Prak · дуудлагын зөвлөмж'),el('p','Vosk · локал яриа таних нөөц туршилт','muted'));
+  const models=el('section');models.append(el('h3','Яриа ба дуудлага'),el('p','Prak · дуудлагын зөвлөмж'),el('p','Vosk · хэллэг таних','muted'));
   const cleanupStatus=el('p','','muted');cleanupStatus.hidden=true;models.append(cleanupStatus);
   const phonetics=el('section');phonetics.append(el('h3','Авианы сан'),button('Сонсох',openPhonetics,'wide'));
   const details=el('details');details.append(el('summary','Сургалтын сангийн мэдээлэл'),data);

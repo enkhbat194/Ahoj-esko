@@ -55,7 +55,7 @@ export default defineConfig(() => {
               urlPattern: ({url, sameOrigin}) => sameOrigin && /^\/cesky-reading-uiux\/(prak-core\.mjs|prak-trial\.mjs|prak-target\.mjs|prak-feedback\.mjs|prak-capture\.mjs|prak-weights\.bin|speech-pcm\.mjs)$/.test(url.pathname),
               handler: 'CacheFirst',
               options: {
-                cacheName: 'ahoj-prak-local-v1',
+                cacheName: 'ahoj-prak-local-v2',
                 expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 },
                 cacheableResponse: { statuses: [200] },
               },

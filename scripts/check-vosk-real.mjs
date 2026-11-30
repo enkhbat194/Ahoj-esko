@@ -29,10 +29,10 @@ try{
    const report=await page.evaluate(async()=>{
     const {loadVoskModel}=await import('/vosk-loader.mjs');
     const {Vosk}=await import('/vosk-mem-model.mjs');
-    const {createVoskUtterance}=await import('/vosk-utterance.mjs');
+    const {recognizeCoursePCM}=await import('/course-vosk.mjs');
     document.querySelector('#unload').click();
     const model=await loadVoskModel(Vosk,new URL('/vosk-assets/cs-direct-v1/manifest.json',location.href).href);
-    try{const pcm=new Float32Array(await (await fetch('/vosk-assets/fixture.f32')).arrayBuffer());return await new Promise((resolve,reject)=>{const u=createVoskUtterance(model,{onResult:resolve,onError:reject});for(let i=0;i<pcm.length;i+=4096)u.push(pcm.slice(i,i+4096));u.stop()})}finally{model.terminate()}
+    try{const pcm=new Float32Array(await (await fetch('/vosk-assets/fixture.f32')).arrayBuffer());return await recognizeCoursePCM(pcm,{getModel:async()=>model})}finally{model.terminate()}
    });
    console.log(type.name(),'REAL VOSK',JSON.stringify(report));assert.ok(report.text.trim(),'empty transcript');
   }catch(e){failed++;console.error(type.name(),e.stack||e)}finally{await browser?.close()}

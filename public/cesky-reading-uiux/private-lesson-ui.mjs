@@ -1,8 +1,9 @@
 import {inspectLessonPack,selectDraftLesson,evaluateObjective} from './lesson-data-adapter.mjs?v=mic2';
-import {groupAlphabet} from './course-dashboard.mjs?v=clean1';
+import {groupAlphabet} from './course-dashboard.mjs?v=speech3';
 import {resolveTarget} from './prak-target.mjs';
 import {practiceFeedback} from './prak-feedback.mjs';
-import {capturePrak,assessBlob,loadPrak} from './prak-capture.mjs';
+import {capturePrak,assessBlob,loadPrak,decodeRecordedPCM} from './prak-capture.mjs?v=speech3';
+import {isCourseVoskReady,loadCourseVosk,recognizeCoursePCM} from './course-vosk.mjs?v=speech3';
 import {cachedCourseAudio,loadCourseAudio,installCourseAudio,findCourseAudio,ensureCourseAudio,watchCourseAudio} from './lesson-audio-store.mjs?v=2';
 
 export const speechWords = text => String(text??'').normalize('NFC').toLocaleLowerCase('cs-CZ').match(/[\p{L}\p{N}]+/gu)??[];
@@ -38,9 +39,19 @@ export function mountPrivateLesson(root=document.body,{showLaunch=true}={}){
 .ah-private .message:empty{display:none}
 .ah-private .dock{flex:none}
 @media(max-height:700px){.ah-private .body.is-prak .letter-big{font-size:54px}.ah-private .body.is-prak .panel{padding:9px}.ah-private .prak-feedback{padding:8px}.ah-private .body.is-prak{gap:6px}}
+
+.ah-private .body.is-speech{gap:8px;justify-content:flex-start}
+.ah-private .body.is-speech .panel{padding:16px 14px}
+.ah-private .body.is-speech .round-audio{flex:none;width:48px;height:48px}
+.ah-private .body.is-speech .transcript{flex:none}
+.ah-private .body.is-speech .small-action{align-self:center;min-height:36px;font-size:13px;background:transparent}
+.ah-private .body.is-speech .speech-target[hidden]{display:none!important}
+.ah-private .body.is-speech .speech-target{font-size:23px;padding:0}
+.ah-private .body.is-speech>h2{margin:0}
+@media(max-height:700px){.ah-private .body.is-speech{gap:5px}.ah-private .body.is-speech .panel{padding:8px}.ah-private .body.is-speech .round-audio{width:40px;height:40px}.ah-private .body.is-speech>h2{font-size:15px}.ah-private .body.is-speech .small-action{min-height:36px}}
 `;document.head.append(style);
  const launch=el('button','Хувийн хичээл','ah-private-launch');if(showLaunch)root.append(launch);
- let index,lesson,step=0,page=0,events=[],assisted=false,busy=false,timer,recognition,epoch=0,missed=[],retrying=false,recallList=[],speech=null,media=null,audioContext=null,meterFrame=0,autoTimer=0,attempts=[], captureGeneration=0, playbackGeneration=0, meterTask=null, watchdog=0, audioPlaying=false, prakCapture=null, prakPending=false;
+ let index,lesson,step=0,page=0,events=[],assisted=false,busy=false,timer,recognition,epoch=0,missed=[],retrying=false,recallList=[],speech=null,media=null,audioContext=null,meterFrame=0,autoTimer=0,attempts=[], captureGeneration=0, playbackGeneration=0, meterTask=null, watchdog=0, audioPlaying=false, prakCapture=null, prakPending=false, voskAbort=null;
  const btn=(txt,fn,cls='')=>{const b=el('button',txt,cls);b.type='button';b.onclick=fn;if(txt==='Микрофон'){b.className+=' round-mic';b.setAttribute('aria-label',txt);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>'}return b};
  const cancel=()=>{epoch++;clearTimeout(timer);clearTimeout(autoTimer);stopCapture();stopPlayback();speech=null;busy=false};
  const close=()=>{cancel();dialog.close()};dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
@@ -62,7 +73,7 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
  function activeMic(on){const b=dock?.querySelector('.round-mic');if(b){if(on)b.setAttribute('data-active','true');else b.removeAttribute('data-active');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Микрофон зогсоох':'Микрофон')}}
  function meterIdle(label){if(!speech)return;speech.meterLabel.textContent=label;speech.bars.forEach(b=>b.style.height='3px');speech.meter.dataset.mode='idle'}
  function stopMeter(){if(meterFrame)cancelAnimationFrame(meterFrame);meterFrame=0;const t=meterTask;meterTask=null;if(t){clearTimeout(t.timeout);t.stream?.getTracks().forEach(x=>x.stop());if(t.context)t.context.close().catch(()=>{})}media=null;audioContext=null}
- function stopCapture(){captureGeneration++;if(prakCapture){prakCapture.cancel();prakCapture=null}prakPending=false;clearWatchdog();const r=recognition;recognition=null;if(r){for(const k of ['onresult','onerror','onend','onstart','onaudiostart','onaudioend','onspeechstart','onspeechend','onsoundstart','onsoundend'])r[k]=null;try{r.abort()}catch{}}stopMeter();activeMic(false)}
+ function stopCapture(){captureGeneration++;voskAbort?.abort();voskAbort=null;if(prakCapture){prakCapture.cancel();prakCapture=null}prakPending=false;clearWatchdog();const r=recognition;recognition=null;if(r){for(const k of ['onresult','onerror','onend','onstart','onaudiostart','onaudioend','onspeechstart','onspeechend','onsoundstart','onsoundend'])r[k]=null;try{r.abort()}catch{}}stopMeter();activeMic(false)}
  function releaseCoursePlayer(){if(coursePlayer){coursePlayer.onended=coursePlayer.onerror=null;coursePlayer.pause();coursePlayer.removeAttribute('src');coursePlayer=null}if(courseURL){URL.revokeObjectURL(courseURL);courseURL=null}}
  function stopPlayback(){playbackGeneration++;audioPlaying=false;releaseCoursePlayer();window.speechSynthesis?.cancel()}
  function resetCapture(label){stopCapture();meterIdle(label)}
@@ -119,20 +130,21 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   });
   ensureCourseAudio(queue).catch(()=>{});
  }
- function reveal(text){if(!text)return;const p=el('p','','cz');p.hidden=true;body.append(btn('Хариулт харах',()=>{assisted=true;p.hidden=false;p.textContent=text;if(speech){speech.hidden=false;paintSpeech(speech.covered)} }),p)}
+ function reveal(text){if(!text)return;const p=el('p','','cz');p.hidden=true;const b=btn('Хариулт харах',()=>{assisted=true;b.hidden=true;if(speech){speech.hidden=false;speech.target.hidden=false;paintSpeech(speech.covered)}else{p.hidden=false;p.textContent=text}},'small-action');body.append(b,p)}
  function paintSpeech(matched,final=false){if(!speech)return;const set=new Set(matched);speech.spans.forEach((x,i)=>{const hit=set.has(i);x.className=hit?'recognized':final?'missed':'';x.textContent=speech.hidden&&!hit?'•'.repeat(Math.min(7,speech.words[i].length)):speech.words[i]})}
  function setupSpeech(expected,onDone,{hidden=false,strict=true,ipa=null}={}){
-  const words=String(expected??'').match(/[\p{L}\p{N}]+(?:[^\p{L}\p{N}\s]+)?/gu)??[],target=el('div','','speech-target'),spans=words.map(w=>el('span',w));target.append(...spans);
-  const transcript=el('div','Таны хэлснийг энд харуулна.','transcript');transcript.setAttribute('aria-live','polite');
-  const meter=el('div','','meter'),bars=Array.from({length:23},()=>el('i'));meter.append(...bars);const meterLabel=el('div','Микрофон хүлээж байна','meter-label'),check=btn('Дууны түвшин шалгах',testMic,'small-action meter-test');
-  body.append(target,transcript,meter,meterLabel,check);
-  speech={expected,words,spans,hidden,strict,covered:[],transcript,meter,bars,meterLabel,onDone,hadError:false,prak:!hidden?resolveTarget(expected,ipa):null,practiced:false};
-  paintSpeech([]);
-  if(speech.prak){const current=speech;body.classList.add('is-prak');meter.hidden=meterLabel.hidden=check.hidden=true;
-   transcript.textContent='Микрофоныг дарж хэлээрэй.';
-   if(words.length){const switcher=btn('Яриа таних нөөц горим',()=>{if(speech!==current)return;clearTimeout(autoTimer);stopCapture();stopPlayback();current.useBrowser=true;body.classList.remove('is-prak');meter.hidden=meterLabel.hidden=check.hidden=false;switcher.hidden=true;transcript.textContent='Микрофоныг дарж хэлээрэй.'},'small-action');switcher.hidden=true;current.fallback=switcher;body.append(switcher)}
-   loadPrak().catch(()=>{});
+  const words=String(expected??'').match(/[\p{L}\p{N}]+(?:[^\p{L}\p{N}\s]+)?/gu)??[],target=el('div','','speech-target'),spans=words.map(w=>el('span',w));target.append(...spans);target.hidden=hidden;
+  const transcript=el('div','Микрофоныг дарж хэлээрэй.','transcript');transcript.setAttribute('aria-live','polite');
+  const meter=el('div','','meter'),bars=Array.from({length:23},()=>el('i'));meter.append(...bars);const meterLabel=el('div','','meter-label');
+  // Keep legacy diagnostic nodes detached: they must not consume learner screen space.
+  body.append(target,transcript);body.classList.add('is-prak','is-speech');
+  speech={expected,words,spans,target,hidden,strict,covered:[],transcript,meter,bars,meterLabel,onDone,hadError:false,prak:!hidden?resolveTarget(expected,ipa):null,practiced:false};
+  const current=speech;paintSpeech([]);
+  if(words.length){
+   const switcher=btn('Нөөц яриа таних',()=>{if(speech!==current)return;clearTimeout(autoTimer);stopCapture();stopPlayback();current.useBrowser=true;switcher.hidden=true;transcript.textContent='Микрофоныг дарж хэлээрэй.'},'small-action');
+   switcher.hidden=true;current.fallback=switcher;body.append(switcher);
   }
+  if(current.prak)loadPrak().catch(()=>{});
   return speech
  }
  function practiceNext(){if(!speech?.practiced)return next('unverified');next('prak-practiced')}
@@ -155,8 +167,37 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   }catch(e){if(live()&&e.name!=='AbortError'){current.transcript.textContent=e.message;if(current.fallback)current.fallback.hidden=false;note('')}}
   finally{if(live()){prakCapture=null;prakPending=false;activeMic(false)}}
  }
+ async function localVosk(){
+  if(!speech||busy||document.hidden)return;
+  if(prakCapture){prakCapture.stop();return}
+  if(prakPending)return;
+  clearTimeout(autoTimer);stopPlayback();stopCapture();const current=speech,g=captureGeneration;
+  const live=()=>g===captureGeneration&&speech===current&&dialog.open&&!document.hidden;
+  if(!isCourseVoskReady()){
+   prakPending=true;current.transcript.textContent='Яриа таних загвар бэлтгэж байна…';note('');
+   try{await loadCourseVosk();if(live())current.transcript.textContent='Микрофоныг дарж хэлээрэй.'}catch(e){if(live()){current.transcript.textContent='Яриа таних загвар нээгдсэнгүй. Дахин оролдоорой.';if(current.fallback)current.fallback.hidden=false}}finally{if(live())prakPending=false}
+   return;
+  }
+  current.transcript.textContent='Ярина уу…';note('');
+  const abort=new AbortController();voskAbort=abort;
+  const cap=capturePrak({seconds:current.words.length>3?10:6,onState:()=>{if(live()){activeMic(true);current.transcript.textContent='Дуусаад микрофоныг дахин дар.'}}});
+  prakCapture=cap;
+  try{
+   const blob=await cap.result;if(!live())return;prakCapture=null;prakPending=true;activeMic(false);current.transcript.textContent='Шалгаж байна…';
+   const pcm=await decodeRecordedPCM(blob);if(!live())return;
+   const result=await recognizeCoursePCM(pcm,{signal:abort.signal});if(!live())return;
+   const heard=result.text?.trim()||'',check=alignSpeech(current.expected,heard);
+   const card=el('div','','prak-feedback');card.dataset.kind=check.exact?'close':'retry';
+   card.append(el('strong',check.exact?'Зөв хэллэг танигдлаа':'Дахин хэлээрэй'));
+   if(heard)card.append(el('p',heard));else card.append(el('p','Яриа тод танигдсангүй.'));
+   current.transcript.replaceChildren(card);
+   if(check.exact){current.covered=check.matched;paintSpeech(check.matched,true);const fn=current.onDone;delayed(()=>fn(assisted?'assisted':'recognized'));return}
+   if(heard){current.hadError=true;attempts.push({target:current.expected,heard,missing:check.words.filter((_,i)=>!check.matched.includes(i))})}
+  }catch(e){if(live()&&e.name!=='AbortError'){current.transcript.textContent='Яриа танихад алдаа гарлаа. Дахин оролдоорой.';if(current.fallback)current.fallback.hidden=false}}
+  finally{if(live()){prakCapture=null;prakPending=false;voskAbort=null;activeMic(false)}}
+ }
  async function mic(trigger='manual'){
-  if(speech?.prak&&!speech.useBrowser){if(trigger!=='auto')return localPrak();meterIdle('Prak · Микрофон дарж ярина уу.');return}
+  if(speech&&!speech.useBrowser){if(trigger!=='auto')return speech.prak?localPrak():localVosk();return}
 
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){note('Энэ браузерт яриа таних боломжгүй. Дууны түвшинг тусад нь шалгаж болно.');return}
   if(!speech||busy||document.hidden)return;
@@ -194,8 +235,8 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   else if(e.screen==='gap'){show(e.masked_cs,'cz');show(e.mn);for(const o of e.options)body.append(btn(o,()=>{if(busy)return;if(evaluateObjective(e,o)==='correct'){note('Зөв');delayed(()=>next('correct'))}else{attempts.push({target:e.answer,heard:o,missing:[]});note('Дахин сонгоорой')}}));dock.append(btn('Алгасах',skip));}
   else if(e.screen==='order'){show(e.mn);const answer=el('div','','order-answer');answer.setAttribute('aria-label','Сонгосон үгс');panel.append(answer);const row=el('div','','row order-bank');body.append(row);let selected=[];const cards=e.tokens.map((t,i)=>btn(t,()=>{if(busy)return;selected.push(i);update()}));function update(){answer.replaceChildren();if(!selected.length)answer.append(el('span','Үгсийг дарааллаар сонго','muted'));selected.forEach((i,j)=>{const b=btn(e.tokens[i],()=>{if(!busy){selected.splice(j,1);update()}});b.setAttribute('aria-label',e.tokens[i]+' буцаах');answer.append(b)});cards.forEach((c,i)=>c.disabled=selected.includes(i));if(selected.length===e.tokens.length){if(evaluateObjective(e,selected.map(i=>e.tokens[i]))==='correct'){note('Зөв');delayed(()=>next(assisted?'assisted':'correct'))}else{attempts.push({target:e.answer.join(' '),heard:selected.map(i=>e.tokens[i]).join(' '),missing:[]});note('Дарааллаа засна уу')}}}row.append(...cards);update();audio(e.answer.join(' '),null,true,e.audio_ids);const util=el('div','','utility');util.append(btn('↶ Буцаах',()=>{if(!busy){selected.pop();update()}}),btn('Цэвэрлэх',()=>{if(!busy){selected=[];update()}}));dock.append(util);reveal(e.hint?.answer_cs||e.answer.join(' '));dock.append(btn('Алгасах',skip,'small-action'));}
   else if(e.screen==='match'){const parts=e.subtasks?.length?e.subtasks:[e],p=parts[page];if(parts.length>1)show((page+1)+' / '+parts.length,'muted');const grid=el('div','','grid'),left=el('div'),right=el('div');grid.append(left,right);body.append(grid);let chosen=-1,pairs=[];const L=p.left.map((s,i)=>btn(s,()=>{if(busy)return;chosen=i;L.forEach((b,j)=>b.classList.toggle('chosen',j===i))}));const R=p.right.map((s,j)=>btn(s,()=>{if(busy||chosen<0)return;const pair={cs:p.left[chosen],mn:s};if(!p.answer.some(a=>a.cs===pair.cs&&a.mn===pair.mn)){attempts.push({target:p.left[chosen],heard:s,missing:[]});note('Дахин холбоорой');return}pairs.push(pair);L[chosen].disabled=true;L[chosen].classList.remove('chosen');R[j].disabled=true;chosen=-1;if(pairs.length===p.answer.length&&evaluateObjective({...p,answer_mode:'match'},pairs)==='correct'){note('Зөв');delayed(()=>{if(page+1<parts.length){page++;render()}else next('correct')})}}));left.append(...L);right.append(...R);dock.append(btn('Алгасах',skip));}
-  else if(e.screen==='dialogue'){show(e.scenario_mn);show(e.question_cs,'cz');show(e.question_mn,'muted');setupSpeech(e.expected_cs||e.answer_cs,next,{hidden:true});audio(e.question_cs,mic,true,e.audio_ids,'Асуулт сонсох');reveal(e.hint?.answer_cs||e.answer_cs);dock.append(btn('Микрофон',mic,'primary'),btn('Ярьсан · шалгаагүй',()=>next('unverified')),btn('Алгасах',skip));}
-  else if(e.screen==='recall'){if(!recallList.length)recallList=e.subtasks.slice();const p=recallList[page];show((page+1)+' / '+recallList.length+(retrying?' · Давталт':''),'muted');show(p.prompt_mn,'cz');const advance=(status)=>{record(p.id,status);if(status==='missed'){attempts.push({target:p.expected_cs,heard:'Санахгүй байна',missing:speechWords(p.expected_cs)});if(!retrying)missed.push(p);}page++;assisted=false;if(page<recallList.length)render();else if(missed.length&&!retrying){retrying=true;recallList=missed;page=0;render()}else {const all=e.subtasks.every(t=>events.filter(x=>x.id===t.id).at(-1)?.status==='recognized');next(all?'recall-complete':'unverified')}};setupSpeech(p.expected_cs,advance,{hidden:true});reveal(p.expected_cs);const g=epoch;autoTimer=setTimeout(()=>{if(g===epoch)mic('auto')},350);dock.append(btn('Микрофон',mic,'primary'),btn('Хэлсэн · шалгаагүй',()=>advance(assisted?'assisted':'unverified')),btn('Санахгүй байна',()=>advance('missed')));}
+  else if(e.screen==='dialogue'){show(e.scenario_mn);show(e.question_cs,'cz');show(e.question_mn,'muted');setupSpeech(e.expected_cs||e.answer_cs,next,{hidden:true});audio(e.question_cs,mic,true,e.audio_ids,'Асуулт сонсох');reveal(e.hint?.answer_cs||e.answer_cs);dock.append(btn('Микрофон',mic,'primary'),btn('Дараах',()=>next('unverified')),btn('Алгасах',skip));}
+  else if(e.screen==='recall'){if(!recallList.length)recallList=e.subtasks.slice();const p=recallList[page];show((page+1)+' / '+recallList.length+(retrying?' · Давталт':''),'muted');show(p.prompt_mn,'cz');const advance=(status)=>{record(p.id,status);if(status==='missed'){attempts.push({target:p.expected_cs,heard:'Санахгүй байна',missing:speechWords(p.expected_cs)});if(!retrying)missed.push(p);}page++;assisted=false;if(page<recallList.length)render();else if(missed.length&&!retrying){retrying=true;recallList=missed;page=0;render()}else {const all=e.subtasks.every(t=>events.filter(x=>x.id===t.id).at(-1)?.status==='recognized');next(all?'recall-complete':'unverified')}};setupSpeech(p.expected_cs,advance,{hidden:true});reveal(p.expected_cs);dock.append(btn('Микрофон',mic,'primary'),btn('Дараах',()=>advance(assisted?'assisted':'unverified')),btn('Санахгүй байна',()=>advance('missed')));}
   else {note('Дэмжигдээгүй дасгал');dock.append(btn('Алгасах',skip))}
   if(step===0)audioPackControl();
  }

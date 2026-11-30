@@ -2,11 +2,15 @@ import {unpackWeights,analyze} from './prak-core.mjs';
 import {toMono16k} from './speech-pcm.mjs';
 let weightsPromise;
 export function loadPrak(){if(!weightsPromise)weightsPromise=fetch(new URL('./prak-weights.bin',import.meta.url)).then(r=>{if(!r.ok)throw Error('Prak загвар татаж чадсангүй.');return r.arrayBuffer()}).then(unpackWeights).catch(e=>{weightsPromise=null;throw e});return weightsPromise}
-export async function assessBlob(blob,target){
+export async function decodeRecordedPCM(blob){
  if(!blob?.size)throw Error('Бичлэг хоосон.');
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error('Аудио боловсруулалт дэмжихгүй.');
  const ctx=new Ctx();
- try{const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());const pcm=toMono16k(Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i)),decoded.sampleRate);const w=await loadPrak();const t=performance.now(),result=analyze(pcm,w,target.phones);return {...result,ms:Math.round(performance.now()-t),source:target.source,calibrated:false}}finally{await ctx.close().catch(()=>{})}
+ try{const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());return toMono16k(Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i)),decoded.sampleRate)}finally{await ctx.close().catch(()=>{})}
+}
+export async function assessBlob(blob,target){
+ const pcm=await decodeRecordedPCM(blob),w=await loadPrak(),t=performance.now(),result=analyze(pcm,w,target.phones);
+ return {...result,ms:Math.round(performance.now()-t),source:target.source,calibrated:false}
 }
 // Single microphone owner; abort releases tracks even if permission arrives late.
 export function capturePrak({seconds=6,onState=()=>{}}={}){
