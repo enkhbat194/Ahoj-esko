@@ -415,7 +415,26 @@ async function startServer() {
     const a = Buffer.from(lessonKey), b = Buffer.from(value);
     return a.length === b.length && timingSafeEqual(a, b);
   };
-  const hasCourseSession = (value: unknown) => firebaseCourse ? !!readSession(firebaseCourse, value) : isLessonKey(value);
+  const hasCourseSession = (value: unknown) => !!readSession(firebaseCourse, value);
+  const sessionCookie = (header: string | undefined) => (header??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('ahoj_private_course=')).map(x=>x.slice('ahoj_private_course='.length)).find(x=>hasCourseSession(x));
+  const rootCookie = {httpOnly:true, secure:true, sameSite:'strict' as const, path:'/'};
+  const retireOldCookie = (res: express.Response) => res.clearCookie('ahoj_private_course',{...rootCookie,path:'/api/private-lessons'});
+  // All application APIs are private; only login, status and operational health are public.
+  app.use('/api', (req,res,next) => {
+    const publicRoute = (req.method==='GET' && ['/health','/app-version','/private-lessons/auth/config','/private-lessons/auth/status'].includes(req.path)) ||
+      (req.method==='POST' && ['/private-lessons/auth/session','/private-lessons/auth/logout'].includes(req.path));
+    if(publicRoute){next();return;}
+    if(!sessionCookie(req.headers.cookie)){res.set('Cache-Control','private, no-store').status(401).json({error:'LOGIN_REQUIRED'});return;}
+    next();
+  });
+  app.get('/api/private-lessons/auth/status',(req,res)=>{
+    res.set('Cache-Control','private, no-store').vary('Cookie');
+    const token=sessionCookie(req.headers.cookie);
+    if(!token){res.status(401).json({error:'LOGIN_REQUIRED'});return;}
+    retireOldCookie(res);
+    res.cookie('ahoj_private_course',token,{...rootCookie,maxAge:sessionAge});
+    res.json({ok:true});
+  });
   app.get('/api/private-lessons/auth/config', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({firebase: firebaseCourse?.client ?? null});
   });
@@ -425,9 +444,8 @@ async function startServer() {
     if (!firebaseCourse || !lessonPack) { res.status(503).json({error:'AUTH_UNAVAILABLE'}); return; }
     try {
       const user = await verifyFirebaseAccount(firebaseCourse, req.body?.idToken);
-      res.cookie('ahoj_private_course', makeSession(firebaseCourse, user.uid), {
-        httpOnly:true, secure:true, sameSite:'strict', maxAge:sessionAge, path:'/api/private-lessons'
-      });
+      retireOldCookie(res);
+      res.cookie('ahoj_private_course', makeSession(firebaseCourse, user.uid), {...rootCookie,maxAge:sessionAge});
       res.json({ok:true});
     } catch (e: unknown) {
       const code = e instanceof Error && ['INVALID_TOKEN','EMAIL_UNVERIFIED'].includes(e.message) ? e.message : 'AUTH_UNAVAILABLE';
@@ -437,19 +455,12 @@ async function startServer() {
   app.post('/api/private-lessons/auth/logout', (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     if (!sameOrigin(req.get('origin'))) { res.status(403).json({error:'ORIGIN'}); return; }
-    res.clearCookie('ahoj_private_course', {httpOnly:true,secure:true,sameSite:'strict',path:'/api/private-lessons'});
+    retireOldCookie(res);
+    res.clearCookie('ahoj_private_course', rootCookie);
     res.json({ok:true});
   });
-  app.post('/api/private-lessons/unlock', (req, res) => {
-    res.set('Cache-Control', 'private, no-store');
-    if (!lessonPack) { res.status(503).json({ error: 'Pack unavailable' }); return; }
-    if (firebaseCourse) { res.status(410).json({error:'Use account sign-in'}); return; }
-    if (!isLessonKey(req.body?.key)) { res.status(401).json({ error: 'Invalid key' }); return; }
-    res.cookie('ahoj_private_course', lessonKey, {
-      httpOnly: true, secure: true, sameSite: 'strict', maxAge: 30 * 86400000,
-      path: '/api/private-lessons',
-    });
-    res.json({ ok: true });
+  app.post('/api/private-lessons/unlock', (_req,res) => {
+    res.set('Cache-Control','private, no-store').status(410).json({error:'Use account sign-in'});
   });
   app.get('/api/private-lessons/pack', (req, res) => {
     res.set('Cache-Control', 'private, no-store').vary('Cookie').vary('Accept-Encoding');
@@ -572,7 +583,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'live1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'gate1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
@@ -989,6 +1000,13 @@ async function startServer() {
     app.get('/', (_req, res) => {
       res.set('Cache-Control', 'no-store');
       res.redirect(302, '/cesky-reading-uiux/index.html?tab=stages');
+    });
+    app.use((req,res,next)=>{
+      let pathname:string;try{pathname=decodeURIComponent(req.path)}catch{res.status(400).end();return;}
+      if(/\.html$/i.test(pathname) && pathname!=='/cesky-reading-uiux/index.html' && !sessionCookie(req.headers.cookie)){
+        res.set('Cache-Control','no-store').redirect(302,'/cesky-reading-uiux/index.html?tab=stages');return;
+      }
+      next();
     });
     app.use(express.static(distDir, {
       setHeaders(res, filePath) {
