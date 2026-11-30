@@ -1,0 +1,36 @@
+name: Allosaurus Czech phoneme research baseline
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/allosaurus-phoneme.yml'
+      - 'scripts/check-allosaurus-phonemes.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ahoj-allosaurus-research
+  cancel-in-progress: true
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only reference runtime
+        run: |
+          python -m pip install 'numpy==1.26.4' 'torch==2.5.1+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'git+https://github.com/xinjli/allosaurus.git@d9f1adaf47d3b3765b41f4177da62a051516d636'
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+      - name: Test synthetic Czech speech and minimal-pair differences
+        run: python scripts/check-allosaurus-phonemes.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allosaurus-czech-baseline
+          path: allosaurus-evidence/
+          if-no-files-found: warn
