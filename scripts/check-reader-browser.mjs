@@ -174,6 +174,54 @@ try {
     await page.close();
   }
 
+  // Test the actual course runner with a tiny synthetic pack and simulated PCM.
+  // This verifies real Prak execution, layout and navigation, NOT human pronunciation accuracy.
+  for (const size of [{width:320,height:568},{width:390,height:844}]) {
+    const p=await browser.newPage({viewport:size});
+    const errors=[];p.on('pageerror',e=>errors.push(e.message));
+    await p.goto(url,{waitUntil:'domcontentloaded'});
+    await p.evaluate(async()=>{
+      const samples=16000,buf=new ArrayBuffer(44+2*samples),v=new DataView(buf);
+      const str=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+      str(0,'RIFF');v.setUint32(4,36+2*samples,true);str(8,'WAVE');str(12,'fmt ');
+      v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+      v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+      str(36,'data');v.setUint32(40,2*samples,true);
+      for(let i=0;i<samples;i++)v.setInt16(44+i*2,i<2000||i>12000?0:Math.round(6500*(Math.sin(i*.07)+.3*Math.sin(i*.21))),true);
+      Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}});
+      window.MediaRecorder=class {
+        state='inactive';mimeType='audio/wav';
+        start(){this.state='recording'}
+        stop(){if(this.state!=='recording')return;this.state='inactive';this.ondataavailable?.({data:new Blob([buf],{type:this.mimeType})});this.onstop?.()}
+      };
+      const {mountPrivateLesson}=await import('/cesky-reading-uiux/private-lesson-ui.mjs?v=prak2');
+      const id='A0-QA-L1',letters=[{id:'QA-A',letter:'A',ipa:'/a/',note_mn:'Богино эгшиг.'},{id:'QA-AA',letter:'Á',ipa:'/aː/',note_mn:'Урт эгшиг.'}];
+      const data={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[],lessons:[{id,objective_mn:'QA',alphabet:letters,exercises:letters.map(a=>({id:a.id+'-S04',lesson_id:id,role:'SAY_LETTER',prompt_mn:'Авиа хэлээрэй'}))}]};
+      mountPrivateLesson(document.body,{showLaunch:false}).open(data,id);
+    });
+    const d=p.locator('dialog.ah-private[open]');
+    await d.waitFor();
+    assert.equal(await d.locator('.meter').isVisible(),false);
+    assert.equal(await d.locator('.meter-test').isVisible(),false);
+    await d.locator('.round-mic').click();
+    await d.locator('.round-mic[data-active=true]').waitFor();
+    await d.locator('.round-mic').click();
+    await d.locator('.prak-feedback').waitFor({timeout:15000});
+    assert.equal(await d.locator('.prak-feedback').count(),1);
+    assert.equal(await d.locator('.message').isVisible(),false);
+    const boxes=await d.evaluate(n=>{
+      const a=n.querySelector('.panel').getBoundingClientRect(),b=n.querySelector('.prak-feedback').getBoundingClientRect(),c=n.querySelector('.dock').getBoundingClientRect();return {panelBottom:a.bottom,feedbackTop:b.top,feedbackBottom:b.bottom,dockTop:c.top};
+    });
+    assert.ok(boxes.panelBottom<=boxes.feedbackTop+1,'Practice feedback overlaps letter card');
+    assert.ok(boxes.feedbackBottom<=boxes.dockTop+1,'Practice feedback overlaps controls');
+    await d.locator('.practice-next').click();
+    assert.equal(await d.locator('.letter-big').innerText(),'Á');
+    assert.equal(await d.locator('.prak-feedback').count(),0);
+    assert.deepEqual(errors,[]);
+    await p.close();
+    console.log('PASS actual Prak course capture, result and next step '+size.width+'x'+size.height);
+  }
+  
   // Browser-only deterministic smoke: this tests UI state and word matching,
   // NOT actual microphone audio quality or iOS recognition reliability.
   {

@@ -129,3 +129,5 @@ Owner confirmed device screenshot: local Prak computation 100 ms. Directly integ
 
 ## 2026-11-30 — Simplify actual course speech UI
 Owner iPhone screenshots prove integrated /a/ and /aː/ local 87/68ms, but overlap due to shrinking flex children and multiple diagnostic labels. Use single in-flow result card, hide diagnostic controls in local mode, remove duplicate notices, show evidence-based tentative close/retry/uncertain advice from actual model posterior margin and duration; no fabricated scores or calibrated accuracy claims. Next records practice separately from recognized/correct. Model remains unchanged. Version prak2. Added deterministic feedback QA. Real human discrimination calibration still pending.
+
+Added actual course runner browser capture/layout regression test at 320x568 and 390x844 using deterministic synthetic PCM, not evidence of human pronunciation accuracy.
