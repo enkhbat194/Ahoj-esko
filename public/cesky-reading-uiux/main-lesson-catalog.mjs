@@ -1,6 +1,6 @@
 import {inspectLessonPack} from './lesson-data-adapter.mjs?v=mic2';
-import {mountPrivateLesson} from './private-lesson-ui.mjs?v=models1';
-import {groupAlphabet} from './course-dashboard.mjs?v=models1';
+import {mountPrivateLesson} from './private-lesson-ui.mjs?v=phonetics1';
+import {groupAlphabet} from './course-dashboard.mjs?v=phonetics1';
 let pack=null, runner=null, pending=null, level='A0', moduleId=null, lessonByModule=new Map();
 const levels=['A0','A1','A2','B1','B2'];
 const element=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node};
@@ -24,6 +24,7 @@ export function renderMainStages(root){
  function showLessons(m,ls){
   if(!alive()||!ls.length)return;section.replaceChildren();
   const head=element('div','','lesson-head');const back=button('‹  Сэдвүүд',showCatalog,'back');head.append(back,element('p',level+' · '+m.title_cs,'muted'),element('h2',m.title_mn));section.append(head);
+  if(m.id==='A0-M01')head.append(button('Авиа · Сонсох сан',()=>window.AhojPhonetics?.open(),'back'));
   const track=element('div','','track lesson-track');track.setAttribute('aria-label','Хичээл сонгох');
   let i=Math.max(0,ls.findIndex(l=>l.id===lessonByModule.get(m.id)));
   for(const [j,l] of ls.entries()){

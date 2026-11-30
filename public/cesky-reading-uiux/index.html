@@ -2651,7 +2651,7 @@
         { id: "dictionary", label: "Толь" },
       ];
 
-      const MENU_ITEMS = ["Номын сан", "Сургалтын хичээлүүд", "Миний профайл", "Тохиргоо", "Офлайн AI загвар", "Тусламж"];
+      const MENU_ITEMS = ["Номын сан", "Сургалтын хичээлүүд", "Миний профайл", "Тохиргоо", "Офлайн AI загвар", "Авиа · Сонсох сан", "Тусламж"];
 
       const a0Course = window.AHOJ_A0_CURRICULUM;
       if (!a0Course || !Array.isArray(a0Course.topics) || a0Course.topics.length !== 16) {
@@ -4544,6 +4544,7 @@
           }
           if (item.dataset.menu === "Тохиргоо" && window.AhojDashboard) { window.AhojDashboard.open(); return; }
           if (item.dataset.menu === "Офлайн AI загвар" && window.AhojOfflineModels) { window.AhojOfflineModels.open(); return; }
+          if (item.dataset.menu === "Авиа · Сонсох сан" && window.AhojPhonetics) { window.AhojPhonetics.open(); return; }
           showToast(`${item.dataset.menu} — бодит өгөгдөлтэй хараахан холбогдоогүй`);
         });
 
@@ -4626,7 +4627,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=models1"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=phonetics1"></script>
   <script type="module">if(new URLSearchParams(location.search).get("micdiag")==="1")import("./mic-diagnostics.mjs?v=2");</script>
 </body>
 </html>
