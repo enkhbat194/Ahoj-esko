@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {fromIPA,resolveTarget} from '../public/cesky-reading-uiux/prak-target.mjs';
+import {capturePrak} from '../public/cesky-reading-uiux/prak-capture.mjs';
+for(const [ipa,p] of [['/aː/','á'],['/t͡s/','c'],['/r̝/','ř'],['/ɪ/','y'],['/x/','H'],['/ɟ/','ď'],['/iː/','ý']])assert.equal(fromIPA(ipa),p);
+assert.equal(fromIPA('/☃/'),null);
+assert.equal(resolveTarget('Dobrý den').phones,'dobrýden');
+assert.equal(resolveTarget('citrón').phones,'cytrón');
+assert.equal(resolveTarget('', '/a/').phones,'a');
+assert.equal(resolveTarget('něco'),null);
+assert.equal(resolveTarget('neznámá věta'),null);
+assert.equal(resolveTarget('led'),null);
+assert.equal(resolveTarget('xyz'),null);
+assert.equal(resolveTarget('ruka').phones,'ruka');
+let stopCount=0,grant;
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{mediaDevices:{getUserMedia:()=>new Promise(r=>{grant=r})}}});
+globalThis.MediaRecorder=class {};
+const c=capturePrak();const ended=assert.rejects(c.result,{name:'AbortError'});c.cancel();await ended;grant({getTracks:()=>[{stop(){stopCount++}}]});await new Promise(r=>setTimeout(r,0));assert.equal(stopCount,1,'Late permission stream must be closed');
+console.log('PRAK_COURSE_TARGETS_AND_CAPTURE_PASS');

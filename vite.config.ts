@@ -52,7 +52,7 @@ export default defineConfig(() => {
           runtimeCaching: [
             {
               // Only immutable local Prak trial assets; no microphone or API traffic.
-              urlPattern: ({url, sameOrigin}) => sameOrigin && /^\/cesky-reading-uiux\/(prak-core\.mjs|prak-trial\.mjs|prak-weights\.bin|speech-pcm\.mjs)$/.test(url.pathname),
+              urlPattern: ({url, sameOrigin}) => sameOrigin && /^\/cesky-reading-uiux\/(prak-core\.mjs|prak-trial\.mjs|prak-target\.mjs|prak-capture\.mjs|prak-weights\.bin|speech-pcm\.mjs)$/.test(url.pathname),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'ahoj-prak-local-v1',
