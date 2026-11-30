@@ -96,3 +96,6 @@ Owner screenshot shows explicit Vosk load failure after vosk2 deployment; no spe
 
 ## 2026-11-30 — MEMFS Vosk pilot fix
 CI 46392895242 reproduced `Failed to sync file system: Error: FS error` after model extraction in both Chromium and WebKit. Added independent same-origin Vosk worker using the upstream WASM glue pinned to Git blob b20aa715dba08a1abf1414861df70f3a37c02de0, verified before bundling with pinned esbuild; no IDBFS mount or filesystem sync. Existing successful archive extractor is retained. Added explicit stages and adapter compatible with existing utterance controller. No persistent Vosk storage yet, page reopen may require a new download; no lesson scoring. CI must establish actual WASM initialization and synthetic speech inference before Render deploy. NEXT: inspect CI, deploy only validated diagnostic, then test iPhone and implement persistent archive storage separately.
+
+## 2026-11-30 — Vosk MEMFS build dependency correction
+CI 46393804493 stopped before actual Vosk testing: Vite 8.4.0 requires esbuild ^0.27.0 or ^0.28.0, incompatible with pinned 0.25.12. Pin 0.28.2 as reported compatible by npm resolver. Do not bypass peer dependencies. Rerun CI; live remains vosk2 until real smoke test passes. DeepSeek chat API is not the speech recognition solution.
