@@ -4,6 +4,7 @@ import express from 'express';
 import path from 'path';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
+import { authConfig, verifyFirebaseAccount, makeSession, readSession, sessionAge } from './src/utils/firebase-course-auth.mjs';
 import { issueAudioTicket } from './src/utils/audio-ticket.mjs';
 import { config as phoneticsStorageConfig, fetchPack as fetchPhoneticsPack } from './src/utils/private-phonetics-store.mjs';
 import { courseStorageConfig, importCourseAudio, openCourseAudio, COURSE_AUDIO_SIZE } from './src/utils/course-audio-store.mjs';
@@ -384,6 +385,8 @@ async function startServer() {
   // Owner-only draft course. The private source pack is supplied by environment,
   // never by the public repository, public static assets, or a query-string key.
   const lessonKey = process.env.AHOJ_LESSON_KEY ?? '';
+  const firebaseCourse = authConfig();
+  const sameOrigin = (origin: string | undefined) => origin === 'https://ahoj-cesko-main-server-preview.onrender.com';
   let lessonPack: Buffer | null = null;
   let lessonJson: string | null = null;
   try {
@@ -409,9 +412,35 @@ async function startServer() {
     const a = Buffer.from(lessonKey), b = Buffer.from(value);
     return a.length === b.length && timingSafeEqual(a, b);
   };
+  const hasCourseSession = (value: unknown) => firebaseCourse ? !!readSession(firebaseCourse, value) : isLessonKey(value);
+  app.get('/api/private-lessons/auth/config', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({firebase: firebaseCourse?.client ?? null});
+  });
+  app.post('/api/private-lessons/auth/session', async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (!sameOrigin(req.get('origin'))) { res.status(403).json({error:'ORIGIN'}); return; }
+    if (!firebaseCourse || !lessonPack) { res.status(503).json({error:'AUTH_UNAVAILABLE'}); return; }
+    try {
+      const user = await verifyFirebaseAccount(firebaseCourse, req.body?.idToken);
+      res.cookie('ahoj_private_course', makeSession(firebaseCourse, user.uid), {
+        httpOnly:true, secure:true, sameSite:'strict', maxAge:sessionAge, path:'/api/private-lessons'
+      });
+      res.json({ok:true});
+    } catch (e: unknown) {
+      const code = e instanceof Error && ['INVALID_TOKEN','EMAIL_UNVERIFIED'].includes(e.message) ? e.message : 'AUTH_UNAVAILABLE';
+      res.status(code==='EMAIL_UNVERIFIED'?403:code==='INVALID_TOKEN'?401:503).json({error:code});
+    }
+  });
+  app.post('/api/private-lessons/auth/logout', (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (!sameOrigin(req.get('origin'))) { res.status(403).json({error:'ORIGIN'}); return; }
+    res.clearCookie('ahoj_private_course', {httpOnly:true,secure:true,sameSite:'strict',path:'/api/private-lessons'});
+    res.json({ok:true});
+  });
   app.post('/api/private-lessons/unlock', (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     if (!lessonPack) { res.status(503).json({ error: 'Pack unavailable' }); return; }
+    if (firebaseCourse) { res.status(410).json({error:'Use account sign-in'}); return; }
     if (!isLessonKey(req.body?.key)) { res.status(401).json({ error: 'Invalid key' }); return; }
     res.cookie('ahoj_private_course', lessonKey, {
       httpOnly: true, secure: true, sameSite: 'strict', maxAge: 30 * 86400000,
@@ -424,7 +453,7 @@ async function startServer() {
     if (!lessonPack || !lessonJson) { res.status(503).json({ error: 'Pack unavailable' }); return; }
     const prefix = 'ahoj_private_course=';
     const cookie = (req.headers.cookie ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
-    if (!isLessonKey(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Owner access required' }); return; }
+    if (!hasCourseSession(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Owner access required' }); return; }
     res.type('application/json');
     if (req.acceptsEncodings('gzip') === 'gzip') { res.set('Content-Encoding', 'gzip').send(lessonPack); }
     else { res.send(lessonJson); }
@@ -437,7 +466,7 @@ async function startServer() {
     res.set('Cache-Control', 'private, no-store').vary('Cookie');
     const prefix = 'ahoj_private_course=';
     const cookie = (req.headers.cookie ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
-    if (!isLessonKey(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Owner access required' }); return; }
+    if (!hasCourseSession(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Owner access required' }); return; }
     const storage = phoneticsStorageConfig();
     if (!storage) { res.status(503).json({ error: 'Audio storage not configured' }); return; }
     try {
@@ -470,7 +499,7 @@ async function startServer() {
     res.set('Cache-Control', 'private, no-store').vary('Cookie');
     const prefix = 'ahoj_private_course=';
     const cookie = (req.headers.cookie ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
-    if (!isLessonKey(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Course access required' }); return; }
+    if (!hasCourseSession(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Course access required' }); return; }
     if (!courseStorage || !await courseReady) { res.status(503).json({ error: 'Course audio not configured' }); return; }
     try {
       if (!coursePending) coursePending = openCourseAudio(courseStorage).finally(() => { coursePending = null; });
@@ -484,7 +513,7 @@ async function startServer() {
     res.set('Cache-Control', 'private, no-store').vary('Cookie');
     const prefix = 'ahoj_private_course=';
     const cookie = (req.headers.cookie ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
-    if (!isLessonKey(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Owner access required' }); return; }
+    if (!hasCourseSession(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Owner access required' }); return; }
     const ticket = issueAudioTicket(process.env.AUDIO_TICKET_SECRET);
     if (!ticket) { res.status(503).json({ error: 'Audio authorization not configured' }); return; }
     res.json(ticket);
@@ -494,7 +523,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'clean1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'auth1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
