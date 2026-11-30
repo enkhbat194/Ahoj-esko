@@ -167,3 +167,6 @@ Owner screenshots: wrong Korean/Japanese/Spanish-looking input transcripts; AI g
 
 ## 2026-12-01 — Coach1 progress-aware Gemini tutor
 Owner requested AI use learning progress and errors. Existing R2 snapshot only kept best completion status; attempts were transient. Add optional bounded per-exercise review counters (objective, ASR mismatch, recall miss, uncalibrated Prak retry); merge per-counter maxima across saved attempts, not cumulative lifetime error counts. Old records remain compatible. Save on step completion; unfinished exercise attempts and historical unsaved details not recovered. Both text and Live tutor read only authenticated user's server progress, derive aggregate counts and 12 highest-priority canonical course items, send bounded summary to Google without raw recordings, observed transcripts, UID or other accounts. Honest missing-data and no mastery/phoneme-score claims. Live tries to flush pending progress before token. No quiz/reader/AI conversation history added yet. CI and deployment required.
+
+## 2026-12-01 — Coach2 hide ready audio diagnostics
+Owner requested hiding 'Аудио бэлэн · 3220' in learner exercise. Hide entire audio pack card when ready, including after manual install, preserve actual audio playback, automatic download/verification and error recovery. Version coach2. No course content, audio, auth or AI changes.

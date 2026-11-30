@@ -1,5 +1,5 @@
 import {inspectLessonPack,selectDraftLesson,evaluateObjective} from './lesson-data-adapter.mjs?v=mic2';
-import {groupAlphabet} from './course-dashboard.mjs?v=coach1';
+import {groupAlphabet} from './course-dashboard.mjs?v=coach2';
 import {resolveTarget} from './prak-target.mjs';
 import {practiceFeedback} from './prak-feedback.mjs';
 import {capturePrak,assessBlob,loadPrak,decodeRecordedPCM} from './prak-capture.mjs?v=speech3';
@@ -119,15 +119,16 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
  function audio(text,after,auto=true,ids=[],label='Сонсох',target=body){if(!text)return;const b=btn('',()=>listen(text,after,ids),'round-audio');b.setAttribute('aria-label',label);b.title=label;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>';target.append(b);if(auto){const g=epoch;autoTimer=setTimeout(()=>{if(g===epoch)listen(text,after,ids)},180)}}
  function audioPackControl(){
   const queue=index.audio;
-  const box=el('div','','panel'),label=el('p','','muted');label.setAttribute('role','status');
+  const box=el('div','','panel audio-pack-control'),label=el('p','','muted');box.hidden=true;label.setAttribute('role','status');
   const b=btn('Аудио дахин татах',()=>ensureCourseAudio(queue).catch(()=>{}),'small-action');
   const file=el('input');file.type='file';file.hidden=true;file.setAttribute('aria-label','Нөөц аудио багц');
   const fallback=btn('Файлаас нэмэх (нөөц)',()=>file.click(),'small-action');fallback.hidden=true;
-  file.onchange=async()=>{if(!file.files?.[0])return;try{const p=await installCourseAudio(file.files[0],queue,(i,n)=>{label.textContent='Аудио шалгаж байна · '+i+'/'+n});label.textContent='Аудио бэлэн · '+p.entries.length;b.hidden=fallback.hidden=true}catch(e){label.textContent=e.message}finally{file.value=''}};
+  file.onchange=async()=>{if(!file.files?.[0])return;try{const p=await installCourseAudio(file.files[0],queue,(i,n)=>{label.textContent='Аудио шалгаж байна · '+i+'/'+n});label.textContent='';box.hidden=true;b.hidden=fallback.hidden=true}catch(e){box.hidden=false;label.textContent=e.message}finally{file.value=''}};
   box.append(label,b,fallback,file);body.append(box);
   const off=watchCourseAudio(s=>{
     if(!box.isConnected){queueMicrotask(()=>off());return}
-    label.textContent=s.phase==='ready'?'Аудио бэлэн · '+s.done:s.phase==='downloading'?'Автомат таталт · '+Math.floor(s.done/s.total*100)+'%':s.phase==='verifying'?'Аудио шалгаж байна · '+s.done+'/'+s.total:s.phase==='error'?s.message:'Аудио сан шалгаж байна…';
+    box.hidden=s.phase==='ready';
+    label.textContent=s.phase==='ready'?'':s.phase==='downloading'?'Автомат таталт · '+Math.floor(s.done/s.total*100)+'%':s.phase==='verifying'?'Аудио шалгаж байна · '+s.done+'/'+s.total:s.phase==='error'?s.message:'Аудио сан шалгаж байна…';
     b.hidden=fallback.hidden=s.phase!=='error';
   });
   ensureCourseAudio(queue).catch(()=>{});
