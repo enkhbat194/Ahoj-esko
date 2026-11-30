@@ -1,0 +1,55 @@
+// Private generated course audio; separate from phonetics reference pack.
+// AHOJAUD1: 8 magic bytes, uint32 BE JSON header length, UTF-8 index, concatenated MP3 bytes.
+const MAGIC='AHOJAUD1', DB='ahoj-lesson-audio-v1', MAX=128*1024*1024;
+const VOICES=new Set(['cs-CZ-Chirp3-HD-Sulafat','cs-CZ-Chirp3-HD-Iapetus']);
+const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+export async function verifyCourseAudio(file,queue,progress=()=>{}){
+  if(!(file instanceof Blob)||file.size<12||file.size>MAX)throw Error('Аудио багцын хэмжээ буруу.');
+  const header=await file.slice(0,12).arrayBuffer();
+  if(new TextDecoder().decode(header.slice(0,8))!==MAGIC)throw Error('AHOJ аудио багц биш.');
+  const length=new DataView(header).getUint32(8,false),start=12+length;
+  if(!length||length>8*1024*1024||start>=file.size)throw Error('Аудио бүртгэлийн хэмжээ буруу.');
+  const p=JSON.parse(await file.slice(12,start).text());
+  if(p.schema!=='AHOJ_COURSE_AUDIO_V1'||!Array.isArray(p.entries)||!p.entries.length||p.entries.length>20000)throw Error('Аудио бүртгэл буруу.');
+  const seen=new Set();let offset=0;
+  for(const [i,e] of p.entries.entries()){
+    const q=queue.get(e.id);
+    if(!q||seen.has(e.id)||q.text_cs!==e.text_cs||q.kind==='phoneme_manual'||!VOICES.has(e.voice)||e.status!=='GENERATED_TECHNICAL_CHECK_ONLY'||!Number.isSafeInteger(e.size)||e.size<=0||e.size>8*1024*1024||e.offset!==offset||! /^[a-f0-9]{64}$/.test(e.sha256))throw Error('Аудио ID / текст / бүтэц зөрсөн: '+String(e.id));
+    const end=start+offset+e.size;
+    if(end>file.size||await digest(await file.slice(start+offset,end).arrayBuffer())!==e.sha256)throw Error('Аудио файл дутуу эсвэл өөрчлөгдсөн: '+e.id);
+    seen.add(e.id);offset+=e.size;
+    if(i%20===0||i+1===p.entries.length)progress(i+1,p.entries.length);
+  }
+  if(start+offset!==file.size)throw Error('Аудио багцын төгсгөл зөрсөн.');
+  return {file,start,entries:p.entries};
+}
+export function findCourseAudio(pack,queue,ids,text){
+  if(!pack||!queue||!Array.isArray(ids)||typeof text!=='string')return null;
+  const entries=pack.byId??new Map(pack.entries.map(e=>[e.id,e]));
+  for(const id of ids){
+    const q=queue.get(id),e=entries.get(id);
+    if(q&&e&&q.kind!=='phoneme_manual'&&q.text_cs===text&&e.text_cs===text){
+      return {id,voice:e.voice,blob:pack.file.slice(pack.start+e.offset,pack.start+e.offset+e.size,'audio/mpeg')};
+    }
+  }
+  return null;
+}
+function storage(mode,op){return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('packs');
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{const db=req.result;try{const tx=db.transaction('packs',mode),q=op(tx.objectStore('packs'));let value;q.onsuccess=()=>{value=q.result};tx.oncomplete=()=>{db.close();resolve(value)};tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||Error('Аудио хадгалалтын алдаа.'))}}catch(e){db.close();reject(e)}};
+})}
+let current=null,pending=null,revision=0;
+const indexed=p=>p?{...p,byId:new Map(p.entries.map(e=>[e.id,e]))}:null;
+export function cachedCourseAudio(){return current}
+export async function loadCourseAudio(){
+  if(current)return current;
+  if(!pending){const version=revision;pending=storage('readonly',s=>s.get('course')).then(p=>{if(revision===version)current=indexed(p);return current}).finally(()=>{pending=null});}
+  return pending;
+}
+export async function installCourseAudio(file,queue,progress){
+  const pack=await verifyCourseAudio(file,queue,progress);
+  await storage('readwrite',s=>s.put(pack,'course'));
+  revision++;current=indexed(pack);return current;
+}
