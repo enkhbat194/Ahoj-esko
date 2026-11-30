@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit && node scripts/check-cesky-uiux.mjs && node scripts/check-alphabet-a0.mjs && npm run qa:vosk && node scripts/check-prak-course.mjs && node scripts/check-retired-model-cleanup.mjs",
+    "lint": "tsc --noEmit && node scripts/check-cesky-uiux.mjs && node scripts/check-alphabet-a0.mjs && npm run qa:vosk && node scripts/check-prak-course.mjs && node scripts/check-retired-model-cleanup.mjs && node scripts/check-firebase-course-auth.mjs && node --check public/cesky-reading-uiux/course-auth.mjs && node --check public/cesky-reading-uiux/main-lesson-catalog.mjs",
     "qa:alphabet": "node scripts/check-alphabet-a0.mjs",
     "prebuild": "node scripts/prepare-vosk-assets.mjs",
     "qa:vosk": "node scripts/check-vosk-utterance.mjs && node scripts/check-vosk-loader.mjs"
