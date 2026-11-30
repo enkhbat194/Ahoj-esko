@@ -135,6 +135,7 @@
           '<div class="ar-header-copy"><div class="ar-title">' + html(this.book.title) + '</div>' +
           '<div class="ar-subtitle">Бүлэг ' + this.ch.num + " / " + this.book.chapters.length +
           " · " + html(this.ch.title) + '</div></div>' +
+          '<button type="button" id="ar-prak" class="ar-icon-btn ar-header-font" aria-label="Prak дуудлага турших">Prak</button>' +
           '<button id="ar-font-head" class="ar-icon-btn ar-header-font" aria-label="Үсгийн хэмжээг өөрчлөх">Aa</button>' +
         '</header>' +
         '<main id="ar-scroll" class="ar-scroll" aria-label="Чех уншлагын эх">' +
@@ -177,7 +178,6 @@
           '</div>' +
           '<div class="ar-player-options">' +
             '<button type="button" id="ar-repeat" class="ar-option" aria-pressed="false">↻ Давтах</button>' +
-            '<button type="button" id="ar-prak" class="ar-option">Prak · турших</button>' +
             '<label class="ar-option"><select id="ar-speed" aria-label="Тоглуулах хурд">' +
               SPEEDS.map((v) => '<option value="' + v + '"' +
                 (v === this.speed ? " selected" : "") + ">" + v + "×</option>").join("") +

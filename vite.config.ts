@@ -51,6 +51,16 @@ export default defineConfig(() => {
           globIgnores: ['**/offline-stt-test.html','**/vosk-test.html','**/vosk-assets/**'],
           runtimeCaching: [
             {
+              // Only immutable local Prak trial assets; no microphone or API traffic.
+              urlPattern: ({url, sameOrigin}) => sameOrigin && /^\/cesky-reading-uiux\/(prak-core\.mjs|prak-trial\.mjs|prak-weights\.bin|speech-pcm\.mjs)$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ahoj-prak-local-v1',
+                expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+            {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {
