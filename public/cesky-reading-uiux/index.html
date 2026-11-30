@@ -4301,7 +4301,7 @@
           </div>
         `;
 
-        document.getElementById("aiLiveTutor").addEventListener("click",async()=>{try{const m=await import("./gemini-live-tutor.mjs?v=live1");m.openLiveTutor()}catch{alert("AI дуут багш нээгдсэнгүй.")}});
+        document.getElementById("aiLiveTutor").addEventListener("click",async()=>{try{const m=await import("./gemini-live-tutor.mjs?v=live2");m.openLiveTutor()}catch{alert("AI дуут багш нээгдсэнгүй.")}});
         const msgBox = document.getElementById("aiMessages");
         msgBox.scrollTop = msgBox.scrollHeight;
 
@@ -4636,7 +4636,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=gate1"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=live2"></script>
   <script type="module" src="./app-auth-gate.mjs?v=gate1"></script>
 </body>
 </html>

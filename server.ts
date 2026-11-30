@@ -569,13 +569,13 @@ async function startServer() {
     if(!process.env.GEMINI_API_KEY){res.status(503).json({error:'Gemini API тохируулаагүй байна.'});return;}
     if(!enforceBudgetLimit('/api/private-lessons/live/token',res))return;
     const slot=liveGate.reserve();
-    if(!slot){res.status(429).json({error:'5 минутын сессийн эрх идэвхтэй эсвэл өдрийн 3 сессийн хязгаарт хүрсэн.'});return;}
+    if(!slot){res.status(429).json({error:'Өдрийн 3 ярианы эрх дууссан. UTC шинэ өдөр дахин нээгдэнэ.'});return;}
     try{
       const config=liveConfig(req.body);
       const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{apiVersion:'v1beta',timeout:15000}});
       const token=await ai.authTokens.create({config:{uses:1,expireTime:slot.expireTime,newSessionExpireTime:slot.newSessionExpireTime,liveConnectConstraints:{model:LIVE_MODEL,config:{...config,responseModalities:[Modality.AUDIO]}}}});
       if(typeof token.name!=='string'||!token.name.startsWith('auth_tokens/'))throw Error('Invalid token response');
-      res.json({token:token.name,model:LIVE_MODEL,expireTime:slot.expireTime,seconds:LIVE_SECONDS,systemInstruction:config.systemInstruction});
+      res.json({token:token.name,model:LIVE_MODEL,expireTime:slot.expireTime,seconds:LIVE_SECONDS,remaining:slot.remaining,systemInstruction:config.systemInstruction});
     }catch(e){slot.fail();console.warn('LIVE_TOKEN_FAILED',e instanceof Error?e.name:'Unknown');res.status(503).json({error:'Gemini Live эрх үүсгэж чадсангүй. API эрх, загвар болон квотыг шалгана уу.'});}
   });
 
@@ -583,7 +583,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'gate1', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'live2', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
