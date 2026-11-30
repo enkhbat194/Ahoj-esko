@@ -16,3 +16,13 @@ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{mediaDevi
 globalThis.MediaRecorder=class {};
 const c=capturePrak();const ended=assert.rejects(c.result,{name:'AbortError'});c.cancel();await ended;grant({getTracks:()=>[{stop(){stopCount++}}]});await new Promise(r=>setTimeout(r,0));assert.equal(stopCount,1,'Late permission stream must be closed');
 console.log('PRAK_COURSE_TARGETS_AND_CAPTURE_PASS');
+
+import {practiceFeedback} from '../public/cesky-reading-uiux/prak-feedback.mjs';
+const p=(phone,alternative,margin,posterior=.7,duration=.15)=>({phone,alternative,margin,posterior,duration});
+assert.equal(practiceFeedback({phones:[p('á','a',1)]}).kind,'close');
+const wrong=practiceFeedback({phones:[p('á','a',-2,.1)]});assert.equal(wrong.kind,'retry');assert(wrong.hint.includes('сунгаж'));
+assert.equal(practiceFeedback({phones:[p('a','á',-2,.1)]}).kind,'retry');
+assert.equal(practiceFeedback({phones:[p('a','|',-3,.1)]}).kind,'uncertain');
+assert.equal(practiceFeedback({phones:[]}).kind,'uncertain');
+assert.equal(practiceFeedback({phones:[p('a','á',NaN)]}).kind,'uncertain');
+console.log('PRAK_PRACTICE_FEEDBACK_PASS');

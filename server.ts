@@ -476,7 +476,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'vosk4', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: 'prak2', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
