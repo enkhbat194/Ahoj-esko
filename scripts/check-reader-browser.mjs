@@ -25,14 +25,18 @@ async function waitForServer() {
   throw new Error("Local Render-like server did not start");
 }
 
-// Current course landing is the authenticated catalog, not legacy chapter slides.
-// This runner has no owner credentials; verify the lock or explicit unavailable state.
-async function assertStageLanding(page) {
-  const root=page.locator(".ah-main-catalog");
-  await root.waitFor({state:"visible",timeout:10000});
-  await root.locator("input[type=password], button:has-text('Дахин шалгах')").first().waitFor({state:"visible",timeout:10000});
-  assert.equal(await page.locator('[data-tab="stages"][aria-current="page"]').count(),1,"Stage tab not active");
+// Authenticated reader UI tests use a test-only session response. No production auth changes.
+async function mockSession(page) {
+  await page.route("**/api/private-lessons/auth/status", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true})}));
+  // This suite has no private course pack; do not invent actual learning records.
+  await page.route("**/api/private-lessons/pack",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"CI_NO_PRIVATE_PACK"})}));
+}
+async function assertHomeLanding(page) {
+  await page.locator(".forest-home-body").waitFor({state:"visible",timeout:10000});
+  assert.equal(await page.locator('[data-tab="home"][aria-current="page"]').count(),1,"Home tab not active");
+  assert.equal(await page.locator(".nav-grid [data-tab]").count(),6,"Expected six navigation tabs");
   assert.equal(await page.locator(".chapter-slide").count(),0,"Legacy stage UI unexpectedly visible");
+  assert.equal(await page.locator("#ahoj-auth-gate").count(),0,"Mock authenticated gate did not close");
 }
 
 let browser;
@@ -44,23 +48,38 @@ try {
   });
   await mkdir("test-artifacts", { recursive: true });
 
+  // Verify unauthenticated gate independently, before using any test-only session.
+  {
+    const locked=await browser.newPage({viewport:{width:390,height:844}});
+    await locked.route("**/api/private-lessons/auth/status",route=>route.fulfill({status:401,body:"{}"}));
+    await locked.route("**/api/private-lessons/auth/config",route=>route.fulfill({status:404,body:"{}"}));
+    await locked.goto(url,{waitUntil:"domcontentloaded"});
+    await locked.locator("#ahoj-auth-gate").waitFor({state:"visible"});
+    await locked.locator("#ahoj-auth-gate button").waitFor({state:"visible"});
+    assert.equal(await locked.locator(".app-shell").isVisible(),false,"Unauthenticated app must remain hidden");
+    await locked.close();
+  }
   // Installed PWA navigation: Workbox must serve the actual Czech reader HTML,
   // not rewrite /cesky-reading-uiux/index.html to the React app shell.
   {
     const pwa = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = [];
     pwa.on("pageerror", (error) => errors.push(error.message));
+    await mockSession(pwa);
     await pwa.goto("http://127.0.0.1:17777/", { waitUntil: "domcontentloaded" });
     await pwa.waitForURL("**/cesky-reading-uiux/index.html?tab=stages", { timeout: 10000 });
     assert.equal(await pwa.locator(".premium-home").count(), 0, "Old green React home is still visible");
-    await assertStageLanding(pwa);
-    // Old installed icons can keep ?tab=read: the start page MUST still be stages.
+    await assertHomeLanding(pwa);
+    const images=await pwa.evaluate(async()=>{
+      const names=["forest-home.webp","autumn-railway.webp","cliff-castle.webp","lesson-autumn-portrait.webp"];
+      return Promise.all(names.map(async name=>{const im=new Image();im.src="./"+name+"?v=forest6";await im.decode();return [im.naturalWidth,im.naturalHeight];}));
+    });
+    assert.deepEqual(images,[[1440,3120],[1440,3120],[1440,3120],[1008,2184]],"Background assets must decode at target dimensions");
+    // Old installed icons may keep ?tab=read; authenticated landing remains Home.
     await pwa.goto("http://127.0.0.1:17777/cesky-reading-uiux/index.html?tab=read", { waitUntil: "domcontentloaded" });
-    assert.ok(await pwa.locator('[data-tab="stages"][aria-current="page"]').count() === 1,
-      "Legacy ?tab=read PWA starts on the wrong tab");
-    await assertStageLanding(pwa);
+    await assertHomeLanding(pwa);
     assert.equal(new URL(pwa.url()).searchParams.get("tab"), "stages",
-      "Legacy old PWA URL was not normalized to the Stage landing");
+      "Legacy old PWA URL was not normalized");
     await pwa.locator('[data-tab="read"]').click();
     assert.ok(await pwa.locator(".book-card").count() > 0, "New reading library is missing");
     await pwa.locator(".book-card").first().click();
@@ -70,7 +89,7 @@ try {
     await pwa.screenshot({ path: "test-artifacts/pwa-reader-from-home.png" });
     assert.deepEqual(errors, [], "Installed PWA JavaScript errors: " + errors.join("; "));
     await pwa.close();
-    console.log("PASS root → new dark Stage landing → Read tab → chapter player; no legacy React");
+    console.log("PASS root → authenticated Home → Read tab → chapter player; no legacy React");
   }
 
   for (const size of [
@@ -81,8 +100,9 @@ try {
     const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    await mockSession(page);
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    await assertStageLanding(page);
+    await assertHomeLanding(page);
     await page.locator('[data-tab="read"]').click();
     await page.locator(".book-card").first().click();
     await page.locator("#detailContinueBtn").click();
@@ -179,7 +199,9 @@ try {
   for (const size of [{width:320,height:568},{width:390,height:844}]) {
     const p=await browser.newPage({viewport:size});
     const errors=[];p.on('pageerror',e=>errors.push(e.message));
+    await mockSession(p);
     await p.goto(url,{waitUntil:'domcontentloaded'});
+    await assertHomeLanding(p);
     await p.evaluate(async()=>{
       const samples=16000,buf=new ArrayBuffer(44+2*samples),v=new DataView(buf);
       const str=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
@@ -253,7 +275,9 @@ try {
         }
       };
     });
+    await mockSession(micPage);
     await micPage.goto(url, { waitUntil: "domcontentloaded" });
+    await assertHomeLanding(micPage);
     await micPage.locator('[data-tab="read"]').click();
     await micPage.locator(".book-card").first().click();
     await micPage.locator("#detailContinueBtn").click();
@@ -315,7 +339,9 @@ try {
         }) },
       });
     });
+    await mockSession(diagPage);
     await diagPage.goto(url, { waitUntil: "domcontentloaded" });
+    await assertHomeLanding(diagPage);
     await diagPage.locator('[data-tab="read"]').click();
     await diagPage.locator(".book-card").first().click();
     await diagPage.locator("#detailContinueBtn").click();
@@ -334,7 +360,9 @@ try {
 
   // Real HTMLAudioElement test with short locally generated WAV (not the story dataset).
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mockSession(page);
   await page.goto(url, { waitUntil: "domcontentloaded" });
+  await assertHomeLanding(page);
   await page.evaluate(() => {
     const samples = 8 * 8000;
     const buffer = new ArrayBuffer(44 + samples);

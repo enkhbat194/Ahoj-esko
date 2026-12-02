@@ -78,16 +78,15 @@ export function renderMainStages(root){
  function fail(err){if(!alive())return;section.replaceChildren(element('h2','Сургалтын сан'),element('p',err.message,'warning'));alphabet();section.append(button('Дахин шалгах',()=>renderMainStages(root),'primary full'))}
  function openLesson(l){if(!runner)runner=mountPrivateLesson(document.body,{showLaunch:false,progress:{get:progressFor,save:saveProgress}});runner.open(pack,l.id)}
  function showLessons(m,ls){
-  if(!alive()||!ls.length)return;viewKind='lessons';section.classList.remove('ah-stage-focus');delete section.dataset.scene;section.replaceChildren();
+  if(!alive()||!ls.length)return;viewKind='lessons';section.classList.remove('ah-stage-focus');section.classList.add('ah-lesson-scene');section.dataset.scene='lesson-autumn';section.replaceChildren();
   const head=element('div','','lesson-head');const back=button('‹  Сэдвүүд',()=>showCatalog('topics'),'back');head.append(back,element('p',level+' · '+m.title_cs,'muted'),element('h2',m.title_mn));section.append(head);
   if(m.id==='A0-M01')head.append(button('Авиа · Сонсох сан',()=>window.AhojPhonetics?.open(),'back'));
   const track=element('div','','track lesson-track');track.setAttribute('aria-label','Хичээл сонгох');
   let i=Math.max(0,ls.findIndex(l=>l.id===lessonByModule.get(m.id)));
   for(const [j,l] of ls.entries()){
    const card=element('article','','topic-card lesson-card');
-   const art=element('div','','lesson-art');const orbit=element('div','','orbital');orbit.setAttribute('aria-hidden','true');for(let k=0;k<3;k++)orbit.append(element('span'));const icon=symbol(m);if(m.id==='A0-M01'){const letters=element('div',l.alphabet.map(a=>a.letter).join('  '));letters.style.cssText='font-size:clamp(30px,11vw,54px);font-weight:700;color:#d4f6e1;letter-spacing:2px;text-align:center;z-index:1';art.append(orbit,letters)}else art.append(orbit,icon);
    const copy=element('div','','topic-copy');copy.append(element('p',`ХИЧЭЭЛ ${String(j+1).padStart(2,'0')}`,'eyebrow'),element('h2',l.objective_mn),element('p',l.alphabet?.length ? l.alphabet.map(a=>a.letter).join(' · ')+' · '+l.exercises.length+' дасгал' : '9 алхам · Сонсох, ойлгох, ярих','topic-meta'));
-   const cta=button('Хичээл эхлэх',()=>{lessonByModule.set(m.id,l.id);openLesson(l)},'primary');cta.dataset.progressLesson=l.id;const saved=progressFor(l.id);if(saved)cta.textContent=saved.events.length<saved.total?'Үргэлжлүүлэх · '+saved.events.length+'/'+saved.total:'Дахин үзэх · '+saved.total+'/'+saved.total;card.append(art,copy,cta);track.append(card);
+   const cta=button('Хичээл эхлэх',()=>{lessonByModule.set(m.id,l.id);openLesson(l)},'primary');cta.dataset.progressLesson=l.id;const saved=progressFor(l.id);if(saved)cta.textContent=saved.events.length<saved.total?'Үргэлжлүүлэх · '+saved.events.length+'/'+saved.total:'Дахин үзэх · '+saved.total+'/'+saved.total;card.append(copy,cta);track.append(card);
   }
   section.append(track);const nav=element('div','','catalog-nav');const prev=button('‹',()=>go(i-1));prev.setAttribute('aria-label','Өмнөх хичээл');const next=button('›',()=>go(i+1));next.setAttribute('aria-label','Дараагийн хичээл');const count=element('div','','counter');const n=element('strong');const dots=element('div','','lesson-dots');for(let j=0;j<ls.length&&ls.length<=8;j++){const d=button('',()=>go(j));d.setAttribute('aria-label',`${j+1}-р хичээл`);dots.append(d)}count.append(n,dots);nav.append(prev,count,next);section.append(nav,element('p','Ноорог сургалт · ярианы үнэлгээ баталгаажаагүй','footer-note'));
   function sync(j){i=j;lessonByModule.set(m.id,ls[i].id);n.textContent=`${i+1} / ${ls.length} · Хичээл`;prev.disabled=i===0;next.disabled=i===ls.length-1;for(const [k,card] of [...track.children].entries()){card.setAttribute('aria-hidden',String(k!==i));card.querySelector('button').tabIndex=k===i?0:-1;if(dots.children[k]){dots.children[k].classList.toggle('active',k===i);dots.children[k].setAttribute('aria-current',String(k===i))}}}
@@ -101,7 +100,7 @@ export function renderMainStages(root){
   if(!alive())return;
   disposeStageWatch?.();
   section.replaceChildren();
-  section.classList.add('ah-stage-focus');
+  section.classList.remove('ah-lesson-scene');section.classList.add('ah-stage-focus');
   viewKind=kind;
   const isLevel=kind==='levels';
   const groups=levels.map((l,j)=>({id:l,level:l,title_mn:['Суурь бэлтгэл','Анхан шат','Өдөр тутмын харилцаа','Бие даан харилцах','Ахисан түвшин'][j],title_cs:l+' · '+['Суурь','Анхан','Дунд шатны суурь','Дунд шат','Ахисан дунд шат'][j]})).filter(g=>pack.modules.some(m=>m.level===g.level));
@@ -152,7 +151,7 @@ export function renderMainStages(root){
   }
   function paint(){
    const m=modules[i];if(!isLevel){moduleId=m.id;level=m.level;}
-   section.dataset.scene=(isLevel?levels.indexOf(m.level):i)%2===0?'forest':'bridge';
+   section.dataset.scene=isLevel?'railway':'castle';
    counter.textContent=(i+1)+' / '+modules.length;
    eyebrow.textContent=(i+1)+(isLevel?'-р үе':'-р сэдэв');
    title.textContent=m.title_mn;subtitle.textContent=m.title_cs;
@@ -181,7 +180,7 @@ export function renderMainStages(root){
  // Keep the same forest layout during genuine first-load; cached navigation renders immediately.
  function startAudio(){setTimeout(()=>{if(alive())void fetchPack(true).catch(()=>{});},0);}
  if(pack){showCatalog();void ensureProgress();startAudio();return;}
- section.classList.add('ah-stage-focus');section.dataset.scene='forest';
+ section.classList.add('ah-stage-focus');section.dataset.scene='railway';
  const loadingHead=element('header','','stage-focus-head');loadingHead.append(element('h1','Үе давах'),element('p','Чех хэлийг шат дараатай сур.','stage-subtitle'));
  const loadingCard=element('article','','stage-focus-card');const loading=element('p','Сургалтын мэдээлэл бэлтгэж байна…','stage-status');loading.setAttribute('role','status');loadingCard.append(loading);
  section.append(loadingHead,element('div','','stage-open-space'),loadingCard);
