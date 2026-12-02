@@ -16,6 +16,26 @@ export async function mountCourseAuth(section,onSuccess,legacy){
  const form=el('form');form.style.cssText='display:grid;gap:8px';const heading=el('h2','Нэвтрэх');heading.style.fontSize='20px';const mail=el('input');mail.type='email';mail.autocomplete='email';mail.placeholder='И-мэйл хаяг';mail.setAttribute('aria-label','И-мэйл хаяг');mail.required=true;mail.style.margin='0';const pw=el('input');pw.type='password';pw.autocomplete='current-password';pw.placeholder='Нууц үг';pw.setAttribute('aria-label','Нууц үг');pw.required=true;pw.style.margin='0';const submit=btn('Нэвтрэх','primary full');submit.type='submit';const toggle=btn('Шинээр бүртгүүлэх','full');const reset=btn('Нууц үгээ мартсан?','full');reset.style.cssText='border:0;background:transparent;box-shadow:none;min-height:38px;font-size:13px';const verify=btn('Баталгаажуулах и-мэйл дахин илгээх','full');verify.hidden=true;
  const status=el('p','Нэвтрэх систем ачаалж байна…','muted');status.setAttribute('role','status');status.style.overflowWrap='anywhere';
  form.append(heading,mail,pw,submit,reset);card.append(brand,subtitle,google,sep,form,toggle,verify,status);section.append(card);
+
+ if(section.id==='ahoj-auth-gate'){
+  section.classList.add('sage-entry');brand.classList.add('sage-login-brand');
+  const scene=el('div','','sage-login-scene');scene.setAttribute('aria-hidden','true');
+  const back=btn('‹ Буцах','sage-back');
+  card.prepend(back,scene);card.replaceChildren(back,scene,brand,subtitle,form,sep,google,toggle,verify,status);
+  const welcome=el('div','','sage-welcome');
+  const mark=el('div','AHOJ','sage-wordmark');
+  const sub=el('p','Чех хэлний сургалтын апп','muted');
+  const title=el('h1','Чех хэлийг бодитоор ярьж сурцгаая');
+  const desc=el('p','A0–B2 · Насанд хүрэгчдэд зориулсан сургалт','muted');
+  const art=el('div','','sage-welcome-art');art.setAttribute('aria-hidden','true');
+  const features=el('div','','sage-features');for(const label of ['Ярих дасгал','Сонсгол хөгжүүлэх','Унших, ойлгох','Бодит амьдралын хэллэг'])features.append(el('span',label));
+  const start=btn('Эхлэх →','primary'),signin=btn('Бүртгэлтэй юу? Нэвтрэх');
+  const showLogin=()=>{welcome.hidden=true;card.hidden=false;heading.focus?.()};
+  start.onclick=showLogin;signin.onclick=showLogin;
+  back.onclick=()=>{card.hidden=true;welcome.hidden=false;start.focus()};
+  welcome.append(mark,sub,title,desc,art,features,start,signin);section.prepend(welcome);card.hidden=true;
+ }
+
  const controls=[google,submit,toggle,reset,verify];const busy=v=>controls.forEach(x=>x.disabled=v);busy(true);
  let register=false,active;const done=async user=>{active=user;await enter(user);if(section.isConnected)await onSuccess()};
  const run=async fn=>{busy(true);status.textContent='Шалгаж байна…';try{await fn()}catch(e){status.textContent=message(e);verify.hidden=e?.code!=='EMAIL_UNVERIFIED'}finally{busy(false)}};
