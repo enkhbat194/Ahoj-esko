@@ -204,7 +204,7 @@
 
     .nav-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 4px;
     }
 
@@ -2533,6 +2533,7 @@
     }
 
   </style>
+  <link rel="stylesheet" href="./forest-home.css?v=forest1" />
 </head>
 <body>
   <style>
@@ -2582,7 +2583,7 @@
     <!-- Номын дэлгэрэнгүй дэлгэц (Унших табаас ном дарахад бүрэн дэлгэцээр нээгдэнэ) -->
     <section id="bookDetailScreen" class="detail-screen" hidden aria-label="Номын дэлгэрэнгүй"></section>
 
-    <!-- Доод 5 табтай навигаци -->
+    <!-- Нүүр болон таван сургалтын таб -->
     <nav class="bottom-nav" aria-label="Үндсэн навигац">
       <div id="navGrid" class="nav-grid"></div>
     </nav>
@@ -2650,6 +2651,7 @@
          1. ӨГӨГДӨЛ: НАВИГАЦИ, 16 БҮЛЭГ БА 10 ЧЕХ ЗОХИОЛ (ТУС БҮР 9 БҮЛЭГ)
          ========================================================= */
       const NAV_ITEMS = [
+        { id: "home", label: "Нүүр" },
         { id: "stages", label: "Үе давах" },
         { id: "read", label: "Унших" },
         { id: "ai", label: "AI" },
@@ -2992,6 +2994,9 @@
         let paths = "";
 
         switch (id) {
+          case "home":
+            paths = `<path d="m3 10 9-7 9 7M5.5 9v12h5v-6h3v6h5V9" fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`;
+            break;
           case "stages":
             paths = `
               <path d="M12 3.2 3.5 7.7 12 12.2l8.5-4.5L12 3.2Z" fill="${glassFill}" stroke="${stroke}" stroke-width="1.65" stroke-linejoin="round"/>
@@ -4477,7 +4482,7 @@
 
       function renderNav() {
         navGrid.innerHTML = NAV_ITEMS.map((item) => {
-          const active = item.id === state.activeTab || (state.activeTab === "home" && item.id === "stages");
+          const active = item.id === state.activeTab;
           return `
             <button
               type="button"
@@ -4493,7 +4498,7 @@
       }
 
 
-      // Home is a new view, not an additional bottom navigation tab.
+      // Home uses the existing authenticated application and its six navigation destinations.
       function renderSageHome() {
         window.__goToStage=null; window.__syncTrackResize=null;
         const modules=[
@@ -4513,7 +4518,31 @@
         const icon=m=>'<span class="sage-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+m.icon+'</svg></span>';
         const available=m=>!!m.tab||(m.id==="phonetics"&&!!window.AhojPhonetics);
         const go=tab=>{state.activeTab=tab;renderApp()};
-        mainArea.innerHTML='<section class="sage-home-body"><div class="sage-home-hero"><h1>Сайн байна уу!<br>Чех хэлийг <strong>AHOJ</strong>-той сурцгаая.</h1></div><button type="button" class="sage-home-card sage-home-continue" id="sageContinue">'+icon(modules[4])+'<span><strong>Суралцахаа үргэлжлүүлэх</strong><small>Сургалтын сан · Хичээлээ сонгох</small></span><span aria-hidden="true">→</span></button><div class="sage-home-head"><h2>Сургалтын модуль</h2><button type="button" id="sageEdit" aria-expanded="false">Тохируулах</button></div><div id="sageOptions" hidden></div><div class="sage-home-grid" id="sageGrid"></div></section>';
+        const lineIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+        const headphones=lineIcon('<path d="M3 13v-1a9 9 0 0 1 18 0v1M3 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm18 0h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z"/>');
+        const mic=lineIcon('<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>');
+        const review=lineIcon('<path d="M4 10a8 8 0 1 1 2 8M4 4v6h6M9 12l2 2 4-4"/>');
+        const arrow=lineIcon('<path d="m9 18 6-6-6-6"/>');
+        mainArea.innerHTML='<section class="sage-home-body forest-home-body"><button type="button" id="forestLevel" class="forest-glass forest-level"><span class="forest-ring" id="forestRing"><span id="forestPercent">—</span></span><span class="forest-level-copy"><strong id="forestLevelName">Түвшин сонгох</strong><small id="forestLevelDetail">Сургалтын явц уншиж байна…</small></span>'+arrow+'</button><div class="forest-open-space" aria-hidden="true"></div><div class="forest-greeting"><h1>Сайн байна уу?</h1><p>Өнөөдөр Чех хэлээр юу сурцгаая?</p></div><div class="forest-practice-heading"><h2>Өнөөдрийн дасгал</h2><button type="button" id="forestAll">Бүгдийг харах '+arrow+'</button></div><div class="forest-practice-grid"><button type="button" class="forest-glass forest-practice" id="forestListen">'+headphones+'<strong>Сонсох</strong><small>Уншлагын аудио</small></button><button type="button" class="forest-glass forest-practice" id="forestSpeak">'+mic+'<strong>Ярих</strong><small>AI багштай</small></button><button type="button" class="forest-glass forest-practice" id="forestReview">'+review+'<strong>Бататгах</strong><small>Хичээл давтах</small></button></div><button type="button" class="forest-continue" id="sageContinue"><span>Хичээлээ үргэлжлүүлэх</span>'+arrow+'</button><details class="forest-more"><summary>Бусад сургалтын модуль</summary><div class="sage-home-head"><h2>Сургалтын модуль</h2><button type="button" id="sageEdit" aria-expanded="false">Тохируулах</button></div><div id="sageOptions" hidden></div><div class="sage-home-grid" id="sageGrid"></div></details></section>';
+        const home=mainArea.querySelector(".forest-home-body");
+        for(const [id,tab] of [["forestLevel","stages"],["forestAll","stages"],["forestListen","read"],["forestSpeak","ai"],["forestReview","stages"]])home.querySelector("#"+id).onclick=()=>go(tab);
+        const paintProgress=s=>{
+          if(!home.isConnected)return;
+          const levelName=home.querySelector("#forestLevelName"), detail=home.querySelector("#forestLevelDetail"), percent=home.querySelector("#forestPercent"), ring=home.querySelector("#forestRing");
+          levelName.textContent=s?.level?s.level+" түвшин":"Түвшин сонгох";
+          const known=Number.isInteger(s?.percent);
+          detail.textContent=known?s.done+" / "+s.total+" алхам · Сургалтын явц":s?.level?"Ахиц хараахан баталгаажаагүй":"Хичээлийн санг нээх";
+          percent.textContent=known?s.percent+"%":"—";
+          ring.style.setProperty("--forest-progress",known?s.percent+"%":"0%");
+        };
+        const refresh=()=>{
+          const api=window.AhojMainLessonCatalog;
+          if(!home.isConnected||!api?.loadHomeSummary)return;
+          homeProgressOff?.();
+          homeProgressOff=api.watchProgress(()=>{const s=api.homeSnapshot();if(s)paintProgress(s)});
+          api.loadHomeSummary(()=>home.isConnected).then(paintProgress).catch(()=>paintProgress(null));
+        };
+        window.__refreshHomeProgress=refresh;refresh();
         const grid=mainArea.querySelector("#sageGrid"), options=mainArea.querySelector("#sageOptions"), edit=mainArea.querySelector("#sageEdit");
         const paint=()=>{grid.innerHTML=selected.map(id=>{const m=modules.find(v=>v.id===id);return '<button type="button" class="sage-home-card" data-module="'+m.id+'">'+icon(m)+'<span><strong>'+escapeHtml(m.name)+'</strong><small>'+escapeHtml(m.desc)+'</small>'+(!available(m)?'<small class="sage-planned">Бэлтгэж байна</small>':'')+'</span></button>'}).join("")};
         paint();
@@ -4527,7 +4556,9 @@
         };
       }
 
+      let homeProgressOff=null;
       function renderApp() {
+        homeProgressOff?.();homeProgressOff=null;window.__refreshHomeProgress=null;
         document.querySelector(".app-shell").classList.toggle("ahoj-sage-home",state.activeTab==="home");
         renderNav();
         if (state.activeTab === "home") renderSageHome();
@@ -4667,7 +4698,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=sage1"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=forest1"></script>
   <script type="module" src="./app-auth-gate.mjs?v=sage1"></script>
 </body>
 </html>
