@@ -8,7 +8,7 @@
 .app-shell.ahoj-sage-home{
  --forest-text:#f5f7f5;--forest-muted:#e1e9df;--forest-edge:rgba(231,243,230,.32);--forest-gold:#f2b84b;
  background-color:#07130e;
- background-image:linear-gradient(180deg,rgba(5,15,10,.22) 0%,rgba(5,15,10,.05) 24%,rgba(7,19,14,.24) 40%,rgba(7,19,14,.65) 69%,rgba(7,19,14,.92) 100%),url("./forest-home.webp?v=forest6");
+ background-image:linear-gradient(180deg,rgba(5,15,10,.22) 0%,rgba(5,15,10,.05) 24%,rgba(7,19,14,.24) 40%,rgba(7,19,14,.48) 69%,rgba(7,19,14,.76) 100%),url("./forest-home.webp?v=forest6");
  background-position:center,center;
  background-size:cover,cover;
  background-repeat:no-repeat;
@@ -18,20 +18,20 @@
 .app-shell.ahoj-sage-home .topbar{background:transparent;color:var(--forest-text);padding:8px 16px;backdrop-filter:none;-webkit-backdrop-filter:none}
 .app-shell.ahoj-sage-home #ahoj-home-btn{font-family:Georgia,serif;font-size:30px;font-weight:600;letter-spacing:.6px;text-align:left;line-height:1;padding:4px 0;text-shadow:0 2px 6px #06110e90}
 .app-shell.ahoj-sage-home #ahoj-home-btn::after{content:"ČESKY SNADNO";display:block;font:500 9px/1.4 system-ui,sans-serif;letter-spacing:2.2px;margin-top:5px;color:var(--forest-muted)}
-.app-shell.ahoj-sage-home .menu-btn{width:44px;height:44px;background:rgba(12,33,23,.36);border:1px solid var(--forest-edge);box-shadow:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.app-shell.ahoj-sage-home .menu-btn{width:44px;height:44px;background:rgba(12,33,23,.23);border:1px solid var(--forest-edge);box-shadow:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .app-shell.ahoj-sage-home .hamburger span{background:var(--forest-text)}
 .app-shell.ahoj-sage-home .main-area{background:transparent}
 .sage-home-body.forest-home-body{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:8px 16px 9px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .forest-home-body::-webkit-scrollbar{display:none}
 .forest-home-body>*{flex-shrink:0;min-width:0}
 .forest-glass,.forest-home-body .sage-home-card,.forest-home-body .sage-home-options{
- border:1px solid var(--forest-edge);background:rgba(15,40,28,.43);color:var(--forest-text);
- backdrop-filter:blur(15px) saturate(115%);-webkit-backdrop-filter:blur(15px) saturate(115%);
+ border:1px solid var(--forest-edge);background:rgba(15,40,28,.22);color:var(--forest-text);
+ backdrop-filter:blur(7px) saturate(110%);-webkit-backdrop-filter:blur(7px) saturate(110%);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);border-radius:20px;
 }
 .forest-level{width:100%;min-height:70px;padding:9px 13px;display:flex;align-items:center;gap:12px;text-align:left}
 .forest-ring{--forest-progress:0%;width:50px;height:50px;flex:0 0 50px;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--forest-gold) 0 var(--forest-progress),rgba(240,247,237,.16) var(--forest-progress) 100%);position:relative}
-.forest-ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:rgba(12,30,20,.94)}
+.forest-ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:rgba(12,30,20,.42)}
 .forest-ring span{position:relative;color:var(--forest-text);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
 .forest-level-copy{min-width:0;flex:1}
 .forest-level-copy strong{display:block;font-size:18px;line-height:1.2;font-weight:700}
@@ -58,7 +58,7 @@
 .forest-home-body .sage-home-card,.forest-home-body .sage-home-card small,.forest-home-body .sage-home-head h2,.forest-home-body .sage-home-head button,.forest-home-body .sage-home-options label,.forest-home-body .sage-home-options p{color:var(--forest-text)}
 .forest-home-body .sage-home-icon{background:rgba(230,245,231,.12);color:var(--forest-text)}
 .forest-home-body .sage-home-grid{margin-top:8px}
-.app-shell.ahoj-sage-home .bottom-nav{margin:0 10px max(6px,env(safe-area-inset-bottom,0px));padding:5px 4px;background:rgba(12,32,23,.62);color:var(--forest-text);border:1px solid var(--forest-edge);border-radius:24px;backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px);box-shadow:none}
+.app-shell.ahoj-sage-home .bottom-nav{margin:0 10px max(6px,env(safe-area-inset-bottom,0px));padding:5px 4px;background:rgba(12,32,23,.25);color:var(--forest-text);border:1px solid var(--forest-edge);border-radius:24px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:none}
 .app-shell.ahoj-sage-home .nav-btn .nav-label{color:var(--forest-muted)}
 .app-shell.ahoj-sage-home .nav-btn.is-active{background:rgba(242,184,75,.12)}
 .app-shell.ahoj-sage-home .nav-btn.is-active .nav-icon-wrap{background:transparent;border-color:transparent;box-shadow:none}
@@ -78,7 +78,7 @@
  --forest-text:#f5f7f5;--forest-muted:#e1e9df;--forest-edge:rgba(231,243,230,.32);--forest-gold:#f2b84b;
  --stage-image:url("./autumn-railway.webp?v=forest6");
  background-color:#07130e;
- background-image:linear-gradient(180deg,rgba(5,15,10,.30),rgba(5,15,10,.08) 24%,rgba(7,19,14,.04) 48%,rgba(7,19,14,.42) 69%,#07130ef5 100%),var(--stage-image);
+ background-image:linear-gradient(180deg,rgba(5,15,10,.30),rgba(5,15,10,.08) 24%,rgba(7,19,14,.04) 48%,rgba(7,19,14,.32) 69%,#07130ec2 100%),var(--stage-image);
  background-position:center;background-size:cover;background-repeat:no-repeat;
  color:var(--forest-text);
 }
@@ -87,9 +87,9 @@
 .app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .topbar{background:transparent;border:0;padding:8px 16px;color:var(--forest-text)}
 .app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) #ahoj-home-btn{font:600 28px/1 Georgia,serif;letter-spacing:.6px;text-align:left;text-shadow:0 2px 7px #07130e;padding:4px 0}
 .app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) #ahoj-home-btn::after{content:"ČESKY SNADNO";display:block;font:500 9px/1.4 system-ui,sans-serif;letter-spacing:2px;margin-top:5px;color:var(--forest-muted)}
-.app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .menu-btn{background:rgba(12,33,23,.36);border:1px solid var(--forest-edge);box-shadow:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .menu-btn{background:rgba(12,33,23,.23);border:1px solid var(--forest-edge);box-shadow:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .hamburger span{background:var(--forest-text)}
-.app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .bottom-nav{margin:0 10px max(6px,env(safe-area-inset-bottom,0px));padding:5px 4px;background:rgba(12,32,23,.62);border:1px solid var(--forest-edge);border-radius:24px;box-shadow:none;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .bottom-nav{margin:0 10px max(6px,env(safe-area-inset-bottom,0px));padding:5px 4px;background:rgba(12,32,23,.25);border:1px solid var(--forest-edge);border-radius:24px;box-shadow:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .nav-btn .nav-label{color:var(--forest-muted)}
 .app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .nav-btn.is-active{background:rgba(242,184,75,.10)}
 .app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .nav-btn.is-active .nav-icon-wrap{background:transparent;border:0;box-shadow:none}
@@ -102,9 +102,9 @@ section.ah-main-catalog.ah-stage-focus{height:100%;min-height:0;background:trans
 .ah-stage-focus .stage-subtitle{font-size:13px;color:#e1e9df;line-height:1.35;overflow-wrap:anywhere}
 .ah-stage-focus .stage-open-space{flex:1 0 clamp(44px,22dvh,200px)}
 .ah-stage-focus .stage-focus-nav{display:flex;align-items:center;justify-content:center;gap:20px}
-.ah-stage-focus .stage-focus-nav button{width:44px;height:44px;min-width:44px;padding:0;font:400 28px/1 system-ui;border-radius:50%;background:rgba(20,43,30,.48);border:1px solid rgba(231,243,230,.27);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:none}
+.ah-stage-focus .stage-focus-nav button{width:44px;height:44px;min-width:44px;padding:0;font:400 28px/1 system-ui;border-radius:50%;background:rgba(20,43,30,.22);border:1px solid rgba(231,243,230,.27);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:none}
 .ah-stage-focus .stage-counter{font-size:15px;min-width:72px;text-align:center;font-variant-numeric:tabular-nums}
-.ah-stage-focus .stage-focus-card{display:grid;gap:8px;padding:16px;border:1px solid rgba(232,246,229,.33);border-radius:24px;background:rgba(15,40,28,.52);backdrop-filter:blur(16px) saturate(110%);-webkit-backdrop-filter:blur(16px) saturate(110%);box-shadow:inset 0 1px 0 #ffffff12}
+.ah-stage-focus .stage-focus-card{display:grid;gap:8px;padding:16px;border:1px solid rgba(232,246,229,.33);border-radius:24px;background:rgba(15,40,28,.25);backdrop-filter:blur(8px) saturate(110%);-webkit-backdrop-filter:blur(8px) saturate(110%);box-shadow:inset 0 1px 0 #ffffff12}
 .ah-stage-focus .stage-number{color:#d5e99a;font-size:13px;font-weight:700}
 .ah-stage-focus .stage-focus-card h2{font:600 clamp(21px,6.4vw,30px)/1.18 Georgia,serif;letter-spacing:-.2px;color:#f5f7f5;overflow-wrap:anywhere}
 .ah-stage-focus .stage-meter{display:flex;align-items:center;gap:9px;margin:2px 0 4px;font-variant-numeric:tabular-nums;min-width:0}
@@ -123,19 +123,43 @@ section.ah-main-catalog.ah-stage-focus{height:100%;min-height:0;background:trans
 
 /* forest3 — keep transparent top bar, including iOS backdrop-filter. */
 .app-shell:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene)) .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;background:transparent}
-.ah-stage-focus .stage-back{display:block;min-height:44px;margin:0 auto 6px;padding:5px 12px;border-radius:14px;background:rgba(12,32,23,.48);color:#f5f7f5;font-size:12px}
+.ah-stage-focus .stage-back{display:block;min-height:44px;margin:0 auto 6px;padding:5px 12px;border-radius:14px;background:rgba(12,32,23,.22);color:#f5f7f5;font-size:12px}
 
 /* forest6 — a distinct, static scene for each browsing depth, with no image tiles. */
 .app-shell:has(.ah-main-catalog.ah-stage-focus[data-scene="castle"]){--stage-image:url("./cliff-castle.webp?v=forest6")}
 .app-shell:has(.ah-main-catalog.ah-lesson-scene){--stage-image:url("./lesson-autumn-portrait.webp?v=forest6")}
 section.ah-main-catalog.ah-lesson-scene{background:transparent;color:#f5f7f5;padding:10px 16px;gap:10px}
-.ah-main-catalog.ah-lesson-scene .lesson-head{background:rgba(7,19,14,.40);padding:10px 12px;border-radius:18px;border:1px solid rgba(231,243,230,.25);text-shadow:0 1px 6px #07130e}
+.ah-main-catalog.ah-lesson-scene .lesson-head{background:rgba(7,19,14,.23);padding:10px 12px;border-radius:18px;border:1px solid rgba(231,243,230,.25);text-shadow:0 1px 6px #07130e}
 .ah-main-catalog.ah-lesson-scene .lesson-head .muted,.ah-main-catalog.ah-lesson-scene .footer-note{color:#e1e9df}
 .ah-main-catalog.ah-lesson-scene .lesson-track{min-height:220px}
 .ah-main-catalog.ah-lesson-scene .lesson-card{justify-content:flex-end;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 0 4px;gap:8px}
-.ah-main-catalog.ah-lesson-scene .topic-copy{padding:15px;background:rgba(10,29,20,.82);border:1px solid rgba(231,243,230,.32);border-radius:22px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ah-main-catalog.ah-lesson-scene .topic-copy{padding:15px;background:rgba(10,29,20,.25);border:1px solid rgba(231,243,230,.32);border-radius:22px;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 .ah-main-catalog.ah-lesson-scene .topic-copy h2{color:#f5f7f5}
 .ah-main-catalog.ah-lesson-scene .topic-meta{color:#e1e9df}
 .ah-main-catalog.ah-lesson-scene .lesson-card .primary{background:linear-gradient(100deg,#d0e2a3,#ebdf8a);color:#10291d;box-shadow:none}
-.ah-main-catalog.ah-lesson-scene .catalog-nav button{background:rgba(10,29,20,.72);border-color:rgba(231,243,230,.32)}
+.ah-main-catalog.ah-lesson-scene .catalog-nav button{background:rgba(10,29,20,.22);border-color:rgba(231,243,230,.32)}
 @media(max-height:680px){section.ah-main-catalog.ah-lesson-scene{padding:6px 12px;gap:6px}.ah-main-catalog.ah-lesson-scene .lesson-head{padding:7px}.ah-main-catalog.ah-lesson-scene .topic-copy{padding:10px}.ah-main-catalog.ah-lesson-scene .lesson-track{min-height:180px}}
+
+/* forest7 — owner-approved transparent glass; yellow primary actions unchanged. */
+.forest-home-body .forest-glass,.forest-home-body .sage-home-card,.forest-home-body .sage-home-options,
+.ah-main-catalog.ah-stage-focus .stage-focus-card,
+.ah-main-catalog.ah-lesson-scene .topic-copy,
+.ah-main-catalog.ah-lesson-scene .lesson-head,
+.app-shell:is(.ahoj-sage-home,:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene))) .bottom-nav{
+ border-color:rgba(239,246,237,.38);
+ text-shadow:0 1px 4px rgba(4,12,8,.92),0 2px 10px rgba(4,12,8,.54);
+}
+.ah-stage-focus button.stage-start,.ah-main-catalog.ah-lesson-scene .lesson-card .primary{ text-shadow:none }
+.ah-main-catalog.ah-lesson-scene .lesson-head button,
+.ah-main-catalog.ah-lesson-scene .catalog-nav>button,
+.ah-main-catalog.ah-stage-focus .stage-back,
+.ah-main-catalog.ah-stage-focus .stage-focus-nav>button{
+ background:rgba(12,32,23,.22);border-color:rgba(239,246,237,.34);box-shadow:none;
+ backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+}
+@supports not ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))){
+ .forest-home-body .forest-glass,.forest-home-body .sage-home-card,.forest-home-body .sage-home-options,
+ .ah-main-catalog.ah-stage-focus .stage-focus-card,.ah-main-catalog.ah-lesson-scene .lesson-head,
+ .ah-main-catalog.ah-lesson-scene .topic-copy,
+ .app-shell:is(.ahoj-sage-home,:has(.ah-main-catalog:is(.ah-stage-focus,.ah-lesson-scene))) .bottom-nav{background:rgba(10,29,20,.68)}
+}

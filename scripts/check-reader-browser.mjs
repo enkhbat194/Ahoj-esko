@@ -37,6 +37,16 @@ async function assertHomeLanding(page) {
   assert.equal(await page.locator(".nav-grid [data-tab]").count(),6,"Expected six navigation tabs");
   assert.equal(await page.locator(".chapter-slide").count(),0,"Legacy stage UI unexpectedly visible");
   assert.equal(await page.locator("#ahoj-auth-gate").count(),0,"Mock authenticated gate did not close");
+  const glass=await page.evaluate(()=>{
+    const alpha=selector=>{
+      const color=getComputedStyle(document.querySelector(selector)).backgroundColor;
+      const match=color.match(/^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)$/);
+      return match?Number(match[1]):1;
+    };
+    return {level:alpha("#forestLevel"),practice:alpha("#forestListen"),nav:alpha(".bottom-nav"),cta:getComputedStyle(document.querySelector("#sageContinue")).backgroundColor};
+  });
+  for(const key of ["level","practice","nav"])assert.ok(glass[key]>0&&glass[key]<=.32,"Expected transparent "+key+": "+JSON.stringify(glass));
+  assert.equal(glass.cta,"rgba(242, 184, 75, 0.88)","Yellow home action must stay unchanged");
 }
 
 let browser;
