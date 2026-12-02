@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <title>Čeština • A0</title>
   <link rel="stylesheet" href="./reader-experience.css?v=4" />
-  <link rel="stylesheet" href="./sage-entry-home.css?v=1" />
+  <link rel="stylesheet" href="./sage-entry-home.css?v=2" />
   <style>
     /* =========================================================
        1. ҮНДСЭН ӨНГӨ, ХЭМЖЭЭ БА GLASSMORPHISM ТОКЕНУУД
@@ -2537,18 +2537,8 @@
 <body>
   <style>
     html:not([data-ahoj-authenticated]) body > :not(#ahoj-auth-gate):not(script):not(style){display:none!important}
-    #ahoj-auth-gate{position:fixed;inset:0;overflow:auto;box-sizing:border-box;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:safe center;background:radial-gradient(ellipse at 80% 15%,#193e2f,transparent 70%),#080e0b;color:#e6f4ec;font:16px -apple-system,BlinkMacSystemFont,system-ui;z-index:2147483647}
-    #ahoj-auth-gate *{box-sizing:border-box}
-    #ahoj-auth-gate .catalog-card{display:flex;flex-direction:column;gap:12px;border-radius:24px;background:#13291f;border:1px solid #b5e9ce30;padding:20px}
-    #ahoj-auth-gate h2,#ahoj-auth-gate p{margin:0;line-height:1.4}
-    #ahoj-auth-gate .muted{color:#b6c9bd;font-size:14px}
-    #ahoj-auth-gate button,#ahoj-auth-gate input{font:inherit;border-radius:13px;min-height:48px;padding:11px 14px;border:1px solid #b5e9ce30;background:#193329;color:#e6f4ec;width:100%}
-    #ahoj-auth-gate .primary{background:#b9e8cd;color:#10291d;font-weight:700}
-    #ahoj-auth-gate button:disabled{opacity:.55}
-    #ahoj-auth-gate [hidden]{display:none!important}
-    #ahoj-auth-gate button:focus-visible,#ahoj-auth-gate input:focus-visible{outline:2px solid #b9e8cd;outline-offset:2px}
   </style>
-  <section id="ahoj-auth-gate" aria-label="AHOJ нэвтрэх"><p role="status" style="text-align:center">Нэвтрэх эрх шалгаж байна…</p></section>
+  <section id="ahoj-auth-gate" class="sage-entry" aria-label="AHOJ нэвтрэх"><p role="status" style="text-align:center">Нэвтрэх эрх шалгаж байна…</p></section>
   <!-- Шилэн (Glass) вектор дүрсүүдийн дундын градиент ба сүүдэр -->
   <svg style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
     <defs>
@@ -4677,7 +4667,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=coach2"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=sage1"></script>
   <script type="module" src="./app-auth-gate.mjs?v=sage1"></script>
 </body>
 </html>
