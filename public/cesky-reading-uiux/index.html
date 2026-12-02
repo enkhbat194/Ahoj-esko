@@ -10,7 +10,6 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <title>Čeština • A0</title>
-  <link rel="stylesheet" href="./reader-experience.css?v=4" />
   <link rel="stylesheet" href="./sage-entry-home.css?v=2" />
   <style>
     /* =========================================================
@@ -2533,7 +2532,8 @@
     }
 
   </style>
-  <link rel="stylesheet" href="./forest-home.css?v=forest8" />
+  <link rel="stylesheet" href="./forest-home.css?v=forest10" />
+  <link rel="stylesheet" href="./reader-experience.css?v=forest10" />
 </head>
 <body>
   <style>
@@ -2642,7 +2642,7 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="./a0-curriculum.js?v=1"></script>
-  <script src="./reader-experience.js?v=7"></script>
+  <script src="./reader-experience.js?v=forest10"></script>
   <script>
     (function () {
       "use strict";
@@ -2958,6 +2958,11 @@
           if (!book.completedChapters.includes(i)) return i;
         }
         return 1;
+      }
+
+      function isReadingQuizUnlocked(book, endChapter) {
+        return endChapter >= 3 && endChapter <= book.chapters.length &&
+          [endChapter - 2, endChapter - 1, endChapter].every(num => book.completedChapters.includes(num));
       }
 
       function getBookQuizzes(book, quizNum) {
@@ -3406,7 +3411,7 @@
       /* =========================================================
          6. TAB 2 — УНШИХ (НОМЫН САН)
          ========================================================= */
-      function renderReadingView(preserveFocus = false) {
+      function renderReadingView(selection = null) {
         window.__goToStage = null;
         window.__syncTrackResize = null;
 
@@ -3433,57 +3438,21 @@
           ? `<div class="books-grid">
               ${books.map((book) => {
                 const pct = getBookProgress(book);
-                const isReading = book.id === state.activeReadingBookId;
-                const isDone = pct >= 100;
-                return `
-                  <article class="book-card ${isReading ? "is-reading" : ""}" data-open-detail="${book.id}" role="button" tabindex="0" aria-label="${escapeHtml(book.title)} дэлгэрэнгүй">
-                    <div class="book-cover" style="background: ${book.gradient};">
-                      <div class="book-cover-deco" aria-hidden="true">
-                        <svg width="100%" height="100%" viewBox="0 0 180 220" preserveAspectRatio="none">
-                          <circle cx="150" cy="40" r="64" fill="${book.accent}" fill-opacity="0.24"/>
-                          <circle cx="24" cy="186" r="56" fill="#000000" fill-opacity="0.24"/>
-                          <rect x="14" y="14" width="152" height="192" rx="14" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
-                        </svg>
-                      </div>
-
-                      <div class="book-cover-top">
-                        <div class="book-badges">
-                          <span class="badge-cefr">${escapeHtml(book.level)}</span>
-                          <span class="badge-lps">LPS ${book.lps}</span>
-                        </div>
-                        <button
-                          type="button"
-                          class="bookmark-btn ${book.saved ? "is-saved" : ""}"
-                          data-toggle-save="${book.id}"
-                          aria-label="${book.saved ? "Хадгалснаас хасах" : "Хадгалах"}"
-                        >
-                          ${book.saved ? UI_ICONS.heartSolid : UI_ICONS.heartOutline}
-                        </button>
-                      </div>
-
-                      <div class="cover-center-title">
-                        <div class="cover-main-text">${escapeHtml(book.title)}</div>
-                        <span class="cover-cat-tag">${escapeHtml(book.category)}</span>
-                      </div>
-
-                      <div class="book-cover-bottom">
-                        <span class="age-pill">Нас: ${escapeHtml(book.age)}</span>
-                        ${isDone ? `<span class="done-pill">✓ 100%</span>` : ""}
-                      </div>
-                    </div>
-
-                    ${pct > 0 ? `<div class="book-progress-strip"><div class="book-progress-strip-fill" style="width:${pct}%"></div></div>` : ""}
-
-                    <div class="book-info">
-                      <h3 class="book-title">${escapeHtml(book.title)}</h3>
-                      <p class="book-mn-sub">${escapeHtml(book.mnSubtitle)}</p>
-                      <div class="book-meta">
-                        ${getTopicIcon(book.topic)}
-                        <span>${escapeHtml(book.topic)} · ${book.chapters.length} бүлэг</span>
-                      </div>
-                    </div>
-                  </article>
-                `;
+                return `<article class="book-card">
+                  <div class="read-book-art" aria-hidden="true">${UI_ICONS.book}</div>
+                  <div class="read-book-copy">
+                    <div class="read-book-meta"><span class="badge-cefr">${escapeHtml(book.level)}</span>
+                      <span>${book.chapters.length} бүлэг · ${escapeHtml(book.category)}</span></div>
+                    <h3 class="book-title" lang="cs">
+                      <button type="button" class="read-book-open" data-open-detail="${book.id}">${escapeHtml(book.title)}</button>
+                    </h3>
+                    <p class="book-mn-sub">${escapeHtml(book.mnSubtitle)}</p>
+                    ${pct > 0 ? `<span class="read-book-status">${pct === 100 ? "Уншиж дууссан" : pct + "% уншсан"}</span>` : ""}
+                  </div>
+                  <button type="button" class="bookmark-btn ${book.saved ? "is-saved" : ""}"
+                    data-toggle-save="${book.id}" aria-label="${escapeHtml(book.title)}: хадгалах"
+                    aria-pressed="${book.saved}">${book.saved ? UI_ICONS.heartSolid : UI_ICONS.heartOutline}</button>
+                </article>`;
               }).join("")}
             </div>`
           : `<div class="empty-state glass-surface">
@@ -3492,69 +3461,47 @@
               <button type="button" id="emptyResetBtn" class="empty-reset-btn">Шүүлтүүр цэвэрлэх</button>
             </div>`;
 
-        // Хөвдөг "ОДОО УНШИЖ БАЙНА" самбар — ЗӨВХӨН номын бүлэг уншсаны дараа л харагдана!
-        const activePct = activeBook ? Math.max(11, getBookProgress(activeBook)) : 0;
-        const floatingBarHtml = activeBook
-          ? `
-            <div class="floating-reading-bar" id="floatingReadingBar" role="region" aria-label="Одоо уншиж байна">
-              <div class="mini-thumb" style="background: ${activeBook.gradient};">
-                <span class="mini-thumb-text">${escapeHtml(activeBook.title)}</span>
-              </div>
-              <div class="floating-center">
-                <div class="floating-label">
-                  ${UI_ICONS.book}
-                  <span>ОДОО УНШИЖ БАЙНА</span>
-                </div>
-                <div class="floating-book-title">${escapeHtml(activeBook.title)}</div>
-                <div class="floating-progress-wrap">
-                  <div class="floating-progress-track">
-                    <div class="floating-progress-fill" style="width:${activePct}%"></div>
-                  </div>
-                  <span class="floating-pct">${activePct}%</span>
-                </div>
-              </div>
-              <button type="button" id="floatingPlayBtn" class="floating-play-btn" aria-label="Үргэлжлүүлэн унших">
-                ${UI_ICONS.play}
-              </button>
-            </div>
-          `
-          : "";
+        const activePct = activeBook ? getBookProgress(activeBook) : 0;
+        const resumeChapter = activeBook && (activePct === 100 ? 1 :
+          (!activeBook.completedChapters.includes(state.reader.chapterNum) ? state.reader.chapterNum : getNextUnreadChapter(activeBook)));
+        const resumeHtml = activeBook ? `
+          <button type="button" id="floatingPlayBtn" class="read-resume">
+            <span class="read-resume-icon" aria-hidden="true">${UI_ICONS.play}</span>
+            <span class="read-resume-copy"><small>${activePct === 100 ? "Дахин унших" : "Үргэлжлүүлэн унших"}</small>
+              <strong lang="cs">${escapeHtml(activeBook.title)}</strong>
+              <span>${activePct === 100 ? "Уншиж дууссан" : `Бүлэг ${resumeChapter} · ${activeBook.completedChapters.length}/${activeBook.chapters.length} дууссан`}</span></span>
+          </button>` : "";
 
         mainArea.innerHTML = `
-          <div id="readingScroll" class="reading-scroll no-scrollbar ${activeBook ? "has-floating-bar" : ""}">
+          <div id="readingScroll" class="reading-scroll no-scrollbar">
+            <header class="read-hero">
+              <div class="read-hero-copy">
+                <p class="read-eyebrow" lang="cs">ČESKÁ ČÍTANKA</p>
+                <h1>Уншлагын сан</h1>
+                <p>Чех эхээ унш, сонс, дуудаж давтаарай.</p>
+              </div>
+            </header>
+            ${resumeHtml}
             <div class="search-row">
               <div class="search-box">
                 ${UI_ICONS.search}
-                <input
-                  type="text"
-                  id="bookSearchInput"
-                  class="search-input"
-                  placeholder="Ном, зохиол хайх..."
-                  value="${escapeHtml(state.searchQuery)}"
-                  autocomplete="off"
-                />
+                <input type="text" inputmode="search" id="bookSearchInput" class="search-input"
+                  aria-label="Номын нэрээр хайх" placeholder="Номын нэрээр хайх"
+                  value="${escapeHtml(state.searchQuery)}" autocomplete="off" />
                 ${state.searchQuery ? `<button type="button" id="clearSearchBtn" class="search-clear-btn" aria-label="Хайлт цэвэрлэх">✕</button>` : ""}
               </div>
-
-              <button type="button" id="openFilterBtn" class="filter-trigger-btn" aria-label="Шүүх">
+              <button type="button" id="openFilterBtn" class="filter-trigger-btn" aria-label="Шүүх" aria-controls="filterBackdrop" aria-expanded="${!filterBackdrop.hidden}">
                 ${UI_ICONS.sliders}
                 ${filtersOn ? `<span class="filter-badge-dot" aria-hidden="true"></span>` : ""}
               </button>
             </div>
-
             <div class="library-header">
-              <div>
-                <h1 class="library-title">Бүх зохиолууд</h1>
-                <p class="library-sub">Бүх зохиолоос хайх, шүүх</p>
-              </div>
-              <span class="count-pill">${books.length} ном</span>
+              <h2 class="library-title">Зохиолууд</h2>
+              <span class="count-pill" role="status">${books.length} ном</span>
             </div>
-
             ${chipsHtml}
             ${booksHtml}
           </div>
-
-          ${floatingBarHtml}
         `;
 
         const scrollEl = document.getElementById("readingScroll");
@@ -3563,19 +3510,22 @@
         const searchInput = document.getElementById("bookSearchInput");
         searchInput.addEventListener("input", (e) => {
           state.searchQuery = e.target.value;
-          renderReadingView(true);
+          if (!e.isComposing) renderReadingView([e.target.selectionStart, e.target.selectionEnd]);
         });
-        if (preserveFocus) {
-          searchInput.focus();
-          const len = searchInput.value.length;
-          searchInput.setSelectionRange(len, len);
+        searchInput.addEventListener("compositionend", (e) => {
+          state.searchQuery = e.target.value;
+          renderReadingView([e.target.selectionStart, e.target.selectionEnd]);
+        });
+        if (selection) {
+          searchInput.focus({preventScroll:true});
+          searchInput.setSelectionRange(...selection);
         }
 
         const clearSearchBtn = document.getElementById("clearSearchBtn");
         if (clearSearchBtn) {
           clearSearchBtn.addEventListener("click", () => {
             state.searchQuery = "";
-            renderReadingView(true);
+            renderReadingView([0, 0]);
           });
         }
 
@@ -3598,6 +3548,7 @@
               book.saved = !book.saved;
               showToast(book.saved ? `«${book.title}» хадгалагдлаа` : `«${book.title}» хадгалснаас хасагдлаа`);
               renderReadingView();
+              (document.querySelector(`[data-toggle-save="${book.id}"]`) || document.getElementById("openFilterBtn")).focus({preventScroll:true});
             }
             return;
           }
@@ -3606,26 +3557,9 @@
           if (card) openBookDetail(card.dataset.openDetail);
         });
 
-        scrollEl.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            const card = e.target.closest("[data-open-detail]");
-            if (card && !e.target.closest("button")) {
-              e.preventDefault();
-              openBookDetail(card.dataset.openDetail);
-            }
-          }
+        document.getElementById("floatingPlayBtn")?.addEventListener("click", () => {
+          openChapterReader(activeBook.id, resumeChapter);
         });
-
-        const floatingBar = document.getElementById("floatingReadingBar");
-        if (floatingBar && activeBook) {
-          floatingBar.addEventListener("click", (e) => {
-            if (e.target.closest("#floatingPlayBtn")) {
-              openChapterReader(activeBook.id, getNextUnreadChapter(activeBook));
-            } else {
-              openBookDetail(activeBook.id);
-            }
-          });
-        }
       }
 
       /* =========================================================
@@ -3635,12 +3569,17 @@
         state.detailBookId = bookId;
         renderBookDetail();
         bookDetailScreen.hidden = false;
+        document.getElementById("detailBackBtn").focus({preventScroll:true});
       }
 
       function closeBookDetail() {
+        const bookId = state.detailBookId;
         bookDetailScreen.hidden = true;
         state.detailBookId = null;
-        if (state.activeTab === "read") renderReadingView();
+        if (state.activeTab === "read") {
+          renderReadingView();
+          (document.querySelector(`[data-open-detail="${bookId}"]`) || document.getElementById("openFilterBtn")).focus({preventScroll:true});
+        }
       }
 
       function renderBookDetail() {
@@ -3670,7 +3609,7 @@
           if (ch.num % 3 === 0) {
             const quizNum = ch.num / 3;
             const rangeStart = ch.num - 2;
-            const unlocked = book.completedChapters.includes(ch.num);
+            const unlocked = isReadingQuizUnlocked(book, ch.num);
             const bestScore = book.quizScores[quizNum];
 
             if (unlocked) {
@@ -3690,7 +3629,7 @@
                   <span class="quiz-icon-box" aria-hidden="true">${UI_ICONS.lock}</span>
                   <span class="chapter-row-text">
                     <span class="chapter-row-title" style="display:block">Шалгалт ${quizNum}: Бүлэг ${rangeStart}–${ch.num}</span>
-                    <span class="chapter-row-sub" style="display:block">Бүлэг ${ch.num}-г уншиж дуусгаад нээгдэнэ</span>
+                    <span class="chapter-row-sub" style="display:block">Бүлэг ${rangeStart}–${ch.num}-ыг уншиж дуусгаад нээгдэнэ</span>
                   </span>
                 </button>
               `;
@@ -3703,61 +3642,18 @@
             <button type="button" id="detailBackBtn" class="detail-circle-btn" aria-label="Буцах">
               ${UI_ICONS.back}
             </button>
-            <button type="button" id="detailSaveBtn" class="detail-circle-btn ${book.saved ? "is-saved" : ""}" aria-label="${book.saved ? "Хадгалснаас хасах" : "Хадгалах"}">
+            <button type="button" id="detailSaveBtn" class="detail-circle-btn ${book.saved ? "is-saved" : ""}" aria-label="Ном хадгалах" aria-pressed="${book.saved}">
               ${book.saved ? UI_ICONS.heartSolid : UI_ICONS.heartOutline}
             </button>
           </div>
 
           <div id="detailScroll" class="detail-scroll no-scrollbar">
-            <div class="detail-hero">
-              <div class="detail-cover-glow" style="background:${book.accent};"></div>
-              <div class="detail-cover-box" style="background:${book.gradient};">
-                <div class="book-cover-deco" aria-hidden="true">
-                  <svg width="100%" height="100%" viewBox="0 0 180 230" preserveAspectRatio="none">
-                    <circle cx="150" cy="40" r="66" fill="${book.accent}" fill-opacity="0.26"/>
-                    <circle cx="24" cy="196" r="58" fill="#000000" fill-opacity="0.25"/>
-                    <rect x="12" y="12" width="156" height="206" rx="14" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
-                  </svg>
-                </div>
-                <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center">
-                  <span class="badge-cefr">${escapeHtml(book.level)}</span>
-                  <span class="badge-lps">LPS ${book.lps}</span>
-                </div>
-                <div style="position:relative;z-index:2;text-align:center">
-                  <div class="detail-cover-title">${escapeHtml(book.title)}</div>
-                  <span class="cover-cat-tag">${escapeHtml(book.category)}</span>
-                </div>
-                <div style="position:relative;z-index:2;text-align:center;font-size:10.5px;font-weight:700;color:rgba(255,255,255,0.78)">
-                  Čeština • ${book.chapters.length} бүлэг
-                </div>
-              </div>
-
-              <div class="detail-pills-row">
-                <span class="detail-pill level">${escapeHtml(book.level)}</span>
-                <span class="detail-pill lps">LPS ${book.lps}</span>
-                <span class="detail-pill age">Нас: ${escapeHtml(book.age)}</span>
-                <span class="detail-pill">${getTopicIcon(book.topic)} ${escapeHtml(book.topic)}</span>
-              </div>
-
-              <h1 class="detail-title">${escapeHtml(book.title)}</h1>
+            <header class="detail-hero">
+              <p class="read-eyebrow"><span class="badge-cefr">${escapeHtml(book.level)}</span> ${escapeHtml(book.category)}</p>
+              <h1 class="detail-title" lang="cs">${escapeHtml(book.title)}</h1>
               <p class="detail-subtitle">${escapeHtml(book.mnSubtitle)}</p>
-            </div>
-
-            <!-- 3 баганатай статистик -->
-            <div class="stats-card">
-              <div class="stat-col">
-                <span class="stat-icon-circle blue" aria-hidden="true">${UI_ICONS.book}</span>
-                <span class="stat-label">${book.chapters.length} Бүлэг</span>
-              </div>
-              <div class="stat-col">
-                <span class="stat-icon-circle purple" aria-hidden="true">${UI_ICONS.clock}</span>
-                <span class="stat-label">${formatReadTime(book.readSeconds)}</span>
-              </div>
-              <div class="stat-col">
-                <span class="stat-icon-circle green" aria-hidden="true">${UI_ICONS.lang}</span>
-                <span class="stat-label">${book.totalWords} Шинэ үг</span>
-              </div>
-            </div>
+              <p class="read-detail-meta">${book.chapters.length} бүлэг · ${book.totalWords} шинэ үг${book.readSeconds > 0 ? " · " + formatReadTime(book.readSeconds) : ""}</p>
+            </header>
 
             <!-- Зохиолын тухай -->
             <div class="detail-section">
@@ -3797,7 +3693,7 @@
           <footer class="detail-sticky-footer">
             <button type="button" id="detailContinueBtn" class="detail-primary-btn">
               ${UI_ICONS.play}
-              <span>${doneCount > 0 ? "Үргэлжлүүлэн унших" : "Уншиж эхлэх"}</span>
+              <span>${doneCount === book.chapters.length ? "Дахин унших" : doneCount > 0 || state.activeReadingBookId === book.id ? "Үргэлжлүүлэн унших" : "Уншиж эхлэх"}</span>
             </button>
             <button type="button" id="detailAiChatBtn" class="detail-ai-btn">
               ${UI_ICONS.sparkle}
@@ -3815,6 +3711,7 @@
           book.saved = !book.saved;
           showToast(book.saved ? `«${book.title}» хадгалагдлаа` : `«${book.title}» хадгалснаас хасагдлаа`);
           renderBookDetail();
+          document.getElementById("detailSaveBtn").focus({preventScroll:true});
         });
 
         document.getElementById("detailChapterList").addEventListener("click", (e) => {
@@ -3830,7 +3727,8 @@
           }
           const lockedBtn = e.target.closest("[data-locked-quiz]");
           if (lockedBtn) {
-            showToast(`Бүлэг ${lockedBtn.dataset.lockedQuiz}-г уншиж дуусгаад энэ шалгалт нээгдэнэ`);
+            const last = Number(lockedBtn.dataset.lockedQuiz);
+            showToast(`Бүлэг ${last - 2}–${last}-ыг уншиж дуусгаад шалгалт нээгдэнэ`);
           }
         });
 
@@ -3839,7 +3737,8 @@
         });
 
         document.getElementById("detailContinueBtn").addEventListener("click", () => {
-          openChapterReader(book.id, getNextUnreadChapter(book));
+          const lastChapter = state.activeReadingBookId === book.id && state.reader.chapterNum;
+          openChapterReader(book.id, lastChapter && !book.completedChapters.includes(lastChapter) ? lastChapter : getNextUnreadChapter(book));
         });
 
         // ЦООЖГҮЙ AI-тай ярилцах товч — шууд AI таб руу номын контексттэй шилжинэ
@@ -3864,13 +3763,19 @@
         };
         renderReaderModal();
         readerOverlay.hidden = false;
+        readerShell.querySelector("#ar-close, #readerCloseBtn")?.focus({preventScroll:true});
       }
 
       function closeChapterReader() {
         window.AhojReaderExperience?.destroy();
         readerOverlay.hidden = true;
-        if (state.detailBookId) renderBookDetail();
-        else if (state.activeTab === "read") renderReadingView();
+        if (state.detailBookId) {
+          renderBookDetail();
+          document.getElementById("detailContinueBtn")?.focus({preventScroll:true});
+        } else if (state.activeTab === "read") {
+          renderReadingView();
+          document.getElementById("floatingPlayBtn")?.focus({preventScroll:true});
+        }
       }
 
       function renderReaderModal() {
@@ -4037,7 +3942,7 @@
           if (!book.completedChapters.includes(ch.num)) {
             book.completedChapters.push(ch.num);
             // Preview: бодитоор хэмжээгүй унших хугацааг зохиож нэмэхгүй.
-            if (ch.num % 3 === 0) {
+            if (ch.num % 3 === 0 && isReadingQuizUnlocked(book, ch.num)) {
               showToast(`Бүлэг ${ch.num} дууслаа! Шалгалт ${ch.num / 3} нээгдлээ`);
             } else {
               showToast(`Бүлэг ${ch.num} амжилттай дууслаа!`);
@@ -4058,6 +3963,8 @@
          9. 3 АСУУЛТТАЙ ШАЛГАЛТ (QUIZ MODAL)
          ========================================================= */
       function openQuizModal(bookId, quizNum) {
+        const book = BOOKS.find(b => b.id === bookId);
+        if (!book || !isReadingQuizUnlocked(book, quizNum * 3)) return;
         state.quiz = { bookId, quizNum, picks: {}, submitted: false };
         renderQuizModal();
         quizOverlay.hidden = false;
@@ -4445,10 +4352,15 @@
       function openFilterSheet() {
         renderFilterSheet();
         filterBackdrop.hidden = false;
+        document.getElementById("openFilterBtn")?.setAttribute("aria-expanded", "true");
+        document.getElementById("closeFilterBtn").focus({preventScroll:true});
       }
 
       function closeFilterSheet() {
         filterBackdrop.hidden = true;
+        const trigger = document.getElementById("openFilterBtn");
+        trigger?.setAttribute("aria-expanded", "false");
+        trigger?.focus({preventScroll:true});
       }
 
       /* =========================================================
@@ -4560,6 +4472,7 @@
       function renderApp() {
         homeProgressOff?.();homeProgressOff=null;window.__refreshHomeProgress=null;
         document.querySelector(".app-shell").classList.toggle("ahoj-sage-home",state.activeTab==="home");
+        document.querySelector(".app-shell").classList.toggle("aho-read-view",state.activeTab==="read");
         renderNav();
         if (state.activeTab === "home") renderSageHome();
         else if (state.activeTab === "stages") renderStagesView();
@@ -4698,7 +4611,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=forest8"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=forest10"></script>
   <script type="module" src="./app-auth-gate.mjs?v=sage1"></script>
 </body>
 </html>

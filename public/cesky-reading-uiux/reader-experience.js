@@ -5,6 +5,8 @@
   const PREF_KEY = "ahoj.reader.prefs.v1";
   const POSITION_KEY = "ahoj.reader.positions.v1";
   const SPEEDS = [0.75, 0.85, 1, 1.25, 1.5];
+  const playerIcon = (playing) => '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">' +
+    (playing ? '<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>' : '<path d="M8 4.8v14.4L19.5 12z"/>') + '</svg>';
   const html = (value) => String(value == null ? "" : value)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;")
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
@@ -132,16 +134,18 @@
       this.host.innerHTML =
         '<header class="ar-header">' +
           '<button id="ar-close" class="ar-icon-btn" aria-label="Буцах">‹</button>' +
-          '<div class="ar-header-copy"><div class="ar-title">' + html(this.book.title) + '</div>' +
+          '<div class="ar-header-copy"><div class="ar-title" lang="cs">' + html(this.book.title) + '</div>' +
           '<div class="ar-subtitle">Бүлэг ' + this.ch.num + " / " + this.book.chapters.length +
           " · " + html(this.ch.title) + '</div></div>' +
           '<button type="button" id="ar-prak" class="ar-icon-btn ar-header-font" aria-label="Prak дуудлага турших">Prak</button>' +
           '<button id="ar-font-head" class="ar-icon-btn ar-header-font" aria-label="Үсгийн хэмжээг өөрчлөх">Aa</button>' +
         '</header>' +
         '<main id="ar-scroll" class="ar-scroll" aria-label="Чех уншлагын эх">' +
+          '<p class="ar-reader-heading">ЧЕХ ЭХ · ' + html(this.book.level) + '</p>' +
           '<div class="ar-text" id="ar-text" style="--reader-font-size:' + this.fontSize + 'px">' +
             paragraphs + '</div>' +
-          '<button id="ar-translation-toggle" class="ar-trans-toggle" type="button">' +
+          '<button id="ar-translation-toggle" class="ar-trans-toggle" type="button" aria-controls="ar-mn" aria-expanded="' +
+            Boolean(this.readingState.showTranslation) + '">' +
             (this.readingState.showTranslation ? "Монгол орчуулга нуух" : "Монгол орчуулга харах") +
           '</button>' +
           '<div id="ar-mn" class="ar-mn-box"' + (this.readingState.showTranslation ? "" : " hidden") +
@@ -167,13 +171,13 @@
             '<span class="ar-guided-icon" aria-hidden="true">' +
               '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>' +
             '</span><div class="ar-guided-copy"><strong>Дуудаж унших</strong><small id="ar-guided-message" aria-live="polite">Чех яриа таних туршилт</small></div>' +
-            '<button type="button" id="ar-word-help" class="ar-guided-help" aria-label="Гацсан одоогийн үгийг сонсох" disabled>🔊</button>' +
+            '<button type="button" id="ar-word-help" class="ar-guided-help" aria-label="Гацсан одоогийн үгийг сонсох" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button>' +
             '<button type="button" id="ar-guided-retry" class="ar-guided-retry" hidden>Үргэлжлүүлэх</button>' +
             '<button type="button" id="ar-guided-toggle" class="ar-guided-toggle" role="switch" aria-checked="false" aria-label="Дуудаж унших горимыг асаах">●</button>' +
           '</div>' +
           '<div class="ar-player-controls">' +
             '<button type="button" class="ar-round ar-skip" id="ar-back" disabled aria-label="5 секунд ухраах">↶5</button>' +
-            '<button type="button" class="ar-round main" id="ar-play" aria-label="Тоглуулах">▶</button>' +
+            '<button type="button" class="ar-round main" id="ar-play" aria-label="Тоглуулах">' + playerIcon(false) + '</button>' +
             '<button type="button" class="ar-round ar-skip" id="ar-forward" disabled aria-label="5 секунд урагшлуулах">↷5</button>' +
           '</div>' +
           '<div class="ar-player-options">' +
@@ -247,6 +251,7 @@
       this.refs.trans.addEventListener("click", () => {
         this.readingState.showTranslation = !this.readingState.showTranslation;
         this.host.querySelector("#ar-mn").hidden = !this.readingState.showTranslation;
+        this.refs.trans.setAttribute("aria-expanded", String(this.readingState.showTranslation));
         this.refs.trans.textContent = this.readingState.showTranslation ?
           "Монгол орчуулга нуух" : "Монгол орчуулга харах";
       });
@@ -823,8 +828,9 @@
       this.refs.repeat.setAttribute("aria-pressed", String(this.repeat));
       const playing = this.kind === "file" ? !!(this.audio && !this.audio.paused) :
         this.speaking && !this.paused;
-      this.refs.play.textContent = playing ? "Ⅱ" : "▶";
-      this.refs.play.setAttribute("aria-label", playing ? "Түр зогсоох" : "Тоглуулах");
+      const controlLabel = playing ? "Түр зогсоох" : "Тоглуулах";
+      if (this.refs.play.getAttribute("aria-label") !== controlLabel) this.refs.play.innerHTML = playerIcon(playing);
+      this.refs.play.setAttribute("aria-label", controlLabel);
       const nativeReady = this.kind === "file" && this.audio &&
         Number.isFinite(this.audio.duration) && this.audio.duration > 0;
       this.refs.back.disabled = !nativeReady;
@@ -883,7 +889,7 @@
       const playContext = document.createElement("button");
       playContext.type = "button";
       playContext.className = "ar-sheet-listen";
-      playContext.textContent = "▶ Өгүүлбэрийг сонсох";
+      playContext.textContent = "Өгүүлбэрийг сонсох";
       playContext.addEventListener("click", () => {
         this.hideWord();
         this.playSentence(word.sentenceId);
@@ -892,11 +898,15 @@
       const selected = this.host.querySelector('[data-word="' + id + '"]');
       if (selected) selected.classList.add("is-selected");
       this.selectedWord = selected;
+      shade.querySelector("[data-close-sheet]").focus({preventScroll:true});
     }
 
-    hideWord() {
+    hideWord(restoreFocus = true) {
       if (this.quickSheet) this.quickSheet.remove();
-      if (this.selectedWord) this.selectedWord.classList.remove("is-selected");
+      if (this.selectedWord) {
+        this.selectedWord.classList.remove("is-selected");
+        if (restoreFocus) this.selectedWord.focus({preventScroll:true});
+      }
       this.quickSheet = null;
       this.selectedWord = null;
     }
@@ -907,7 +917,7 @@
       this.ttsTimer = null;
       this.ttsPendingNext = null;
       this.stopGuided();
-      this.hideWord();
+      this.hideWord(false);
       if (this.audio) {
         this.audio.pause();
         this.audio.removeAttribute("src");

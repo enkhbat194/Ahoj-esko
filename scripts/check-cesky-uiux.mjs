@@ -57,8 +57,8 @@ const readerCss = readFileSync(resolve('public/cesky-reading-uiux/reader-experie
 new Script(readerCode, { filename: 'reader-experience.js' });
 for (const marker of [
   'AhojReaderExperience.mount',
-  'reader-experience.css?v=4',
-  'reader-experience.js?v=7',
+  'reader-experience.css?v=forest10',
+  'reader-experience.js?v=forest10',
 ]) {
   if (!html.includes(marker)) throw new Error('Reader integration missing: ' + marker);
 }

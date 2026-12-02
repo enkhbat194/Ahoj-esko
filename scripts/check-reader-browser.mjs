@@ -5,7 +5,7 @@ import { chromium } from "playwright-core";
 
 const url = "http://127.0.0.1:17777/cesky-reading-uiux/index.html";
 const chromePath = process.env.CHROME_BIN || "/usr/bin/google-chrome";
-const proc = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", "server.ts"], {
+const proc = spawn(process.execPath, ["server.ts"], {
   env: { ...process.env, PORT: "17777", NODE_ENV: "production" },
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -48,9 +48,9 @@ async function assertHomeLanding(page) {
   for(const key of ["level","practice","nav"])assert.ok(glass[key]>0&&glass[key]<=.32,"Expected transparent "+key+": "+JSON.stringify(glass));
   assert.equal(glass.cta,"rgba(242, 184, 75, 0.88)","Yellow home action must stay unchanged");
   const release=await page.evaluate(async()=>{
-    const mod=await import('./course-dashboard.mjs?v=forest8');
+    const mod=await import('./course-dashboard.mjs?v=forest10');
     const remote=await (await fetch('/api/app-version',{cache:'no-store'})).json();
-    const eligible={loaded:mod.APP_VERSION,remote:'forest999999',home:true,visible:true,busy:false,attempted:false,progress:'saved'};
+    const eligible={loaded:mod.APP_VERSION,remote:'forest1099999',home:true,visible:true,busy:false,attempted:false,progress:'saved'};
     return {loaded:mod.APP_VERSION,remote:remote.version,allowed:mod.canAutoUpdate(eligible),blockedLesson:!mod.canAutoUpdate({...eligible,home:false}),blockedAttempt:!mod.canAutoUpdate({...eligible,attempted:true}),blockedStorage:!mod.canAutoUpdate({...eligible,progress:'local-error'})};
   });
   assert.equal(release.loaded,release.remote,"Client version and server must match");
@@ -117,7 +117,7 @@ try {
   for (const size of [
     { width: 320, height: 568 },
     { width: 390, height: 844 },
-    { width: 428, height: 926 },
+    { width: 430, height: 932 },
   ]) {
     const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
     const errors = [];
@@ -126,12 +126,84 @@ try {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await assertHomeLanding(page);
     await page.locator('[data-tab="read"]').click();
-    await page.locator(".book-card").first().click();
+    await page.getByRole("heading", {name:"Уншлагын сан"}).waitFor();
+    const style = await page.evaluate(async () => {
+      const photo = new Image();
+      photo.src = "./reading-astronomical-clock.webp?v=forest10";
+      await photo.decode();
+      const shell = document.querySelector(".app-shell");
+      const card = document.querySelector(".book-card");
+      return {
+        dimensions: [photo.naturalWidth, photo.naturalHeight],
+        background: getComputedStyle(shell).backgroundImage,
+        panel: getComputedStyle(card).backgroundColor,
+        opacity: getComputedStyle(card).opacity,
+      };
+    });
+    assert.deepEqual(style.dimensions,[1200,800],"Clock asset must decode without enlargement");
+    assert.match(style.background,/reading-astronomical-clock\.webp/);
+    assert.equal(style.panel,"rgba(24, 58, 43, 0.2)");
+    assert.equal(style.opacity,"1","Do not fade the entire panel or text");
+    const assertReadLayout = async (selector) => {
+      const dimensions = await page.locator(selector).evaluate(el => ({
+        inner: el.clientWidth, scroll: el.scrollWidth, page: document.documentElement.scrollWidth,
+      }));
+      assert.ok(dimensions.scroll <= dimensions.inner + 1 && dimensions.page <= size.width + 1,
+        "Reading screen overflows horizontally: " + JSON.stringify(dimensions));
+    };
+    await assertReadLayout("#readingScroll");
+    const search = page.locator("#bookSearchInput");
+    const bookButton = page.locator("[data-open-detail]").first();
+    const bookTitle = await bookButton.innerText();
+    const allBooks = await page.locator(".book-card").count();
+    assert.ok(allBooks > 1);
+    await search.fill("хэзээ ч олдохгүй 987");
+    await page.getByText("Тохирох зохиол олдсонгүй").waitFor();
+    await page.locator("#emptyResetBtn").click();
+    assert.equal(await page.locator(".book-card").count(),allBooks);
+    await search.fill(bookTitle);
+    assert.equal(await page.locator(".book-card").count(),1);
+    await page.locator("#clearSearchBtn").click();
+    assert.equal(await search.inputValue(),"");
+    const save = page.locator("[data-toggle-save]").first();
+    await save.click();
+    assert.equal(await save.getAttribute("aria-pressed"),"true");
+    await page.locator("#openFilterBtn").click();
+    const filter = page.getByRole("dialog",{name:"Шүүх"});
+    await filter.waitFor();
+    await filter.locator('[data-quick="saved"]').click();
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".book-card").count(),1,"Saved filter must show only bookmarked book");
+    assert.equal(await page.locator("#openFilterBtn").getAttribute("aria-expanded"),"false");
+    await page.locator("#openFilterBtn").click();
+    await page.locator("#resetFiltersBtn").click();
+    await page.locator("#closeFilterBtn").click();
+    assert.equal(await page.locator(".book-card").count(),allBooks);
+    if(size.width===390) {
+      await page.locator("#toast").waitFor({state:"hidden"});
+      await page.screenshot({path:"test-artifacts/reading-library-390.png"});
+    }
+    await bookButton.focus();
+    await page.keyboard.press("Enter");
+    await assertReadLayout("#detailScroll");
+    if(size.width===390) await page.screenshot({path:"test-artifacts/reading-detail-390.png",animations:"disabled"});
+    await page.locator("#openWritingBtn").click();
+    await page.locator("#draftSummary").fill("Moje shrnutí.");
+    await page.locator("#writingSaveBtn").click();
+    await page.locator("#openWritingBtn").click();
+    assert.equal(await page.locator("#draftSummary").inputValue(),"Moje shrnutí.");
+    await page.locator("#writingCloseBtn").click();
     await page.locator("#detailContinueBtn").click();
 
     await page.locator("#readerShell.aho-reader-shell").waitFor();
     await page.locator("#readerShell").evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished.catch(() => {}))));
     assert.ok(await page.locator("#ar-text .ar-word").count() > 3, "Word-tap tokens missing");
+    const textPanel = await page.locator("#ar-text").evaluate(el => ({
+      background: getComputedStyle(el).backgroundColor,
+      image: getComputedStyle(el.closest("#readerShell")).backgroundImage,
+    }));
+    assert.equal(textPanel.background,"rgba(24, 58, 43, 0.2)");
+    assert.match(textPanel.image,/reading-astronomical-clock\.webp/);
     // At least two sentences in the first paragraph must occupy separate lines.
     const sentenceNodes = page.locator("#ar-text .ar-paragraph").first().locator(".ar-sentence");
     assert.ok(await sentenceNodes.count() >= 2, "Expected multi-sentence Czech paragraph for line-break QA");
@@ -187,8 +259,12 @@ try {
     assert.equal(await page.locator("#ar-repeat").getAttribute("aria-pressed"), "true");
     await page.locator("#ar-speed").selectOption("1.25");
     assert.equal(await page.locator("#ar-speed").inputValue(), "1.25");
+    assert.equal(await page.locator("#ar-mn").isVisible(), false, "Translation must start hidden");
     await page.locator("#ar-translation-toggle").click();
     assert.equal(await page.locator("#ar-mn").isVisible(), true);
+    assert.equal(await page.locator("#ar-translation-toggle").getAttribute("aria-expanded"),"true");
+    await page.locator("#ar-translation-toggle").click();
+    assert.equal(await page.locator("#ar-mn").isVisible(), false);
 
     await page.locator("#ar-text [data-word]").first().click();
     await page.locator("#ar-quick-shade").waitFor();
@@ -209,6 +285,33 @@ try {
       await page.screenshot({ path: "test-artifacts/reader-390.png", fullPage: false });
     }
     await page.locator("#ar-close").click();
+    assert.equal(await page.locator("#readerOverlay").isVisible(), false);
+    await page.locator("#detailBackBtn").click();
+    const resume = page.locator("#floatingPlayBtn");
+    assert.match(await resume.innerText(),/Бүлэг 2 · 1\//);
+    await resume.click();
+    assert.match(await page.locator(".ar-subtitle").innerText(),/Бүлэг 2/);
+    await page.locator("#ar-close").click();
+    if (size.width===390) {
+      await bookButton.click();
+      assert.equal(await page.locator("[data-locked-quiz]").count(),1);
+      await page.locator('[data-read-chapter="3"]').click();
+      await page.locator("#ar-complete").click();
+      await page.locator("#ar-close").click();
+      assert.equal(await page.locator("[data-locked-quiz]").count(),1,"Finishing chapter 3 alone must not skip chapter 2");
+      await page.locator('[data-read-chapter="2"]').click();
+      await page.locator("#ar-complete").click();
+      await page.locator("#ar-close").click();
+      await page.locator("[data-open-quiz]").click();
+      assert.equal(await page.locator(".quiz-opt-btn.is-correct").count(),0,"No answers before checking");
+      assert.equal(await page.locator("#quizSubmitBtn").isDisabled(),true);
+      for (let n=0; n<3; n+=1) await page.locator(`[data-q="${n}"][data-o="0"]`).click();
+      await page.locator("#quizSubmitBtn").click();
+      await page.locator(".quiz-result-banner").waitFor();
+      assert.equal(await page.locator(".quiz-opt-btn.is-correct").count(),3);
+      await page.locator("#quizDoneBtn").click();
+      await page.locator("#detailBackBtn").click();
+    }
     assert.equal(await page.locator("#readerOverlay").isVisible(), false);
     assert.equal(errors.length, 0, "JS errors: " + errors.join("\n"));
 

@@ -386,3 +386,216 @@
 .aho-reader-shell .ar-guided-toggle:disabled{opacity:.45}
 @media(max-width:360px){.aho-reader-shell .ar-guided{gap:3px;padding-inline:5px}.aho-reader-shell .ar-guided-icon{width:23px}.aho-reader-shell .ar-guided-copy strong{font-size:11px}.aho-reader-shell .ar-guided-copy small{font-size:9px}.aho-reader-shell .ar-guided-toggle{width:41px}.aho-reader-shell .ar-guided-toggle.is-active::after{transform:translateX(17px)}}
 @media(prefers-reduced-motion:reduce){.aho-reader-shell .ar-guided-toggle::after{transition:none}}
+
+/* Forest Glass · Reading. Keep text on opaque surfaces; use the forest only as a masthead. */
+.aho-read-view,#filterBackdrop,#readerOverlay,#quizOverlay,#writingOverlay {
+ --read-bg:#07130e;--read-panel:#0e2219;--read-raised:#163326;--read-edge:#36584a;
+ --read-text:#f5f7f5;--read-muted:#cbd6ce;--read-mint:#ade4c6;--read-gold:#f2b84b;
+ --read-serif:Georgia,"Times New Roman",serif;
+}
+.app-shell.aho-read-view {background:var(--read-bg);color:var(--read-text)}
+.aho-read-view .topbar,.aho-read-view .main-area {background:transparent}
+.aho-read-view #ahoj-home-btn {font-family:var(--read-serif);letter-spacing:.04em}
+.aho-read-view .menu-btn {background:var(--read-panel);border:1px solid var(--read-edge);box-shadow:none}
+.aho-read-view .bottom-nav {
+ margin:0 10px max(6px,env(safe-area-inset-bottom,0px));padding:5px 4px;
+ border:1px solid var(--read-edge);border-radius:24px;background:var(--read-panel);box-shadow:none;
+}
+.aho-read-view .nav-btn .nav-label {color:var(--read-muted)}
+.aho-read-view .nav-btn.is-active {background:#f2b84b17}
+.aho-read-view .nav-btn.is-active .nav-icon-wrap {background:transparent;border-color:transparent;box-shadow:none}
+.aho-read-view .nav-btn.is-active .nav-label,.aho-read-view .nav-btn.is-active .nav-icon-wrap {color:var(--read-gold)}
+.aho-read-view .nav-btn.is-active svg [stroke]:not([stroke="none"]) {stroke:var(--read-gold)}
+.aho-read-view .nav-btn svg [fill]:not([fill="none"]) {fill:transparent}
+.aho-read-view .reading-scroll {width:100%;padding:4px clamp(12px,4vw,17px) 22px;overscroll-behavior:contain}
+.read-hero {
+ min-height:194px;display:flex;align-items:flex-end;padding:20px 18px;margin-bottom:14px;isolation:isolate;
+ border:1px solid var(--read-edge);border-radius:24px;background-color:var(--read-panel);
+ background-image:linear-gradient(180deg,#0a21181c 0%,#07130e70 35%,#07130ef5 100%),url("./forest-bridge.webp?v=forest4");
+ background-position:center,center 49%;background-size:cover;
+}
+.read-hero h1 {font-size:clamp(24px,7vw,32px);letter-spacing:-.035em;line-height:1.13;margin:5px 0 6px}
+.read-hero p:last-child {font-size:13px;color:var(--read-muted);line-height:1.45}
+.read-hero-copy {text-shadow:0 2px 8px #07130e}
+.read-eyebrow {color:var(--read-mint);font-size:10px;letter-spacing:.15em;font-weight:750}
+.aho-read-view .search-row {gap:8px}
+.aho-read-view .search-box,.aho-read-view .filter-trigger-btn {
+ min-width:0;min-height:48px;border:1px solid var(--read-edge);border-radius:15px;background:var(--read-panel);color:var(--read-mint);box-shadow:none;
+}
+.aho-read-view .search-box:focus-within {border-color:var(--read-gold);background:var(--read-panel)}
+.aho-read-view .search-input {font-size:16px;color:var(--read-text)}
+.aho-read-view .search-input::placeholder {color:var(--read-muted)}
+.aho-read-view .search-clear-btn {width:44px;height:44px;background:transparent;border:0;flex:none}
+.aho-read-view .filter-trigger-btn {width:48px;flex:none}
+.aho-read-view .filter-badge-dot {background:var(--read-gold)}
+.aho-read-view .library-header {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:19px 0 10px}
+.aho-read-view .library-title {font-size:19px;color:var(--read-text)}
+.aho-read-view :is(.count-pill,.active-chip,.badge-cefr,.detail-progress-count) {
+ background:var(--read-raised);color:var(--read-mint);border:1px solid var(--read-edge);box-shadow:none;
+}
+.aho-read-view .active-filters-strip {margin:0 0 9px}
+.aho-read-view .books-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.aho-read-view .book-card {
+ position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:10px;
+ padding:11px;min-height:94px;border:1px solid var(--read-edge);border-radius:18px;
+ background:linear-gradient(120deg,var(--read-panel),#11291e);box-shadow:none;cursor:default;
+}
+.aho-read-view .book-card:active {transform:none}
+.read-book-art {
+ width:44px;height:52px;display:grid;place-items:center;border-radius:12px;color:var(--read-mint);
+ background:linear-gradient(145deg,#285844,#163326);border:1px solid var(--read-edge);
+}
+.read-book-art svg,.read-resume-icon svg {width:21px;height:21px}
+.read-book-meta {display:flex;align-items:center;gap:6px;font-size:10px;color:var(--read-muted);line-height:1.3}
+.aho-read-view .book-title {margin:3px 0 1px;font:600 clamp(17px,5vw,22px)/1.15 var(--read-serif);color:var(--read-text)}
+.read-book-open {font:inherit;color:inherit;text-align:left}
+.read-book-open::after {content:"";position:absolute;inset:0;border-radius:18px}
+.read-book-open:focus-visible::after {outline:2px solid var(--read-gold);outline-offset:1px}
+.aho-read-view .book-mn-sub {font-size:12px;color:var(--read-muted);line-height:1.35}
+.read-book-status {display:block;margin-top:4px;font-size:11px;color:var(--read-mint)}
+.aho-read-view .bookmark-btn {
+ position:relative;z-index:1;width:44px;height:44px;border-radius:50%;background:var(--read-bg);
+ color:var(--read-muted);border:1px solid var(--read-edge);box-shadow:none;
+}
+.aho-read-view .bookmark-btn.is-saved,.aho-read-view .detail-circle-btn.is-saved {background:var(--read-raised);color:var(--read-gold);border-color:var(--read-gold)}
+.read-resume {
+ display:flex;width:100%;min-height:78px;margin-bottom:14px;padding:10px 12px;align-items:center;gap:12px;text-align:left;
+ color:var(--read-text);background:var(--read-panel);border:1px solid var(--read-edge);border-radius:18px;
+}
+.read-resume-icon {width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--read-gold);color:var(--read-bg)}
+.read-resume-copy {min-width:0;display:grid;gap:3px}
+.read-resume-copy strong {font:600 19px/1.1 var(--read-serif);overflow-wrap:anywhere}
+.read-resume-copy small,.read-resume-copy span {font-size:11px;color:var(--read-muted)}
+.aho-read-view .empty-state {border:1px solid var(--read-edge);background:var(--read-panel);box-shadow:none}
+.aho-read-view :is(.empty-sub,.detail-subtitle,.detail-about-text,.chapter-row-sub) {color:var(--read-muted)}
+.aho-read-view .detail-screen {background:var(--read-bg)}
+.aho-read-view .detail-scroll {padding-top:66px;overscroll-behavior:contain}
+.aho-read-view .detail-hero {
+ align-items:flex-start;text-align:left;padding:20px 16px;
+ border:1px solid var(--read-edge);border-radius:22px;
+ background:linear-gradient(135deg,#1d4635,var(--read-panel) 75%);
+}
+.aho-read-view .detail-hero .read-eyebrow {display:flex;align-items:center;gap:8px}
+.aho-read-view .detail-title {font:600 clamp(25px,8vw,37px)/1.1 var(--read-serif);margin:12px 0 5px;text-shadow:none}
+.read-detail-meta {font-size:12px;color:var(--read-muted);margin-top:13px}
+.aho-read-view .detail-circle-btn {width:44px;height:44px;background:var(--read-panel);border-color:var(--read-edge);box-shadow:none}
+.aho-read-view :is(.chapter-row,.quiz-row,.writing-card,.detail-ai-btn) {
+ min-height:48px;background:var(--read-panel);border:1px solid var(--read-edge);color:var(--read-text);box-shadow:none;
+}
+.aho-read-view :is(.chapter-num-circle,.writing-icon-box,.quiz-icon-box,.chapter-done-check,.quiz-score-pill) {
+ background:var(--read-raised);border-color:var(--read-edge);color:var(--read-mint);box-shadow:none;
+}
+.aho-read-view .detail-progress-count {padding:4px 8px;border-radius:999px}
+.aho-read-view .detail-sticky-footer {background:var(--read-panel);border-color:var(--read-edge);gap:6px}
+.aho-read-view .detail-primary-btn,.aho-read-view .empty-reset-btn,#filterBackdrop .sheet-close-btn,
+#readerShell .ar-round.main,#readerShell .ar-end-btn:not(.secondary),:is(#quizShell,#writingShell) .modal-btn.primary {
+ background:var(--read-gold);color:var(--read-bg);box-shadow:none;border-color:transparent;
+}
+.aho-read-view .empty-reset-btn {min-height:44px}
+.aho-read-view :is(button,summary):focus-visible,#filterBackdrop button:focus-visible,
+:is(#readerShell,#quizShell,#writingShell) :is(button,input,select,textarea):focus-visible {
+ outline:2px solid var(--read-gold);outline-offset:2px;
+}
+
+#filterBackdrop .sheet-panel,:is(#quizShell,#writingShell,#readerShell.modal-shell) {
+ background:var(--read-bg);border-color:var(--read-edge);color:var(--read-text);
+}
+#filterBackdrop :is(.filter-section-label,.filter-helper),:is(#quizShell,#writingShell) :is(.modal-head-meta,.writing-hint) {color:var(--read-muted)}
+#filterBackdrop .filter-pill {min-height:44px;background:var(--read-panel);border-color:var(--read-edge);color:var(--read-text)}
+#filterBackdrop .filter-pill.is-active {background:var(--read-raised);border-color:var(--read-mint);color:var(--read-mint);box-shadow:none}
+#filterBackdrop .sheet-reset-btn {min-height:44px;color:var(--read-gold)}
+:is(#quizShell,#writingShell) :is(.modal-header,.modal-footer,.quiz-question-card,.quiz-opt-btn,.writing-textarea,.modal-close-btn,.modal-btn.secondary) {
+ background:var(--read-panel);border-color:var(--read-edge);color:var(--read-text);
+}
+#quizShell .quiz-opt-btn {min-height:44px}
+#quizShell .quiz-opt-btn.is-picked {background:#2b3926;border-color:var(--read-gold);color:var(--read-text)}
+#quizShell .quiz-opt-btn.is-correct {background:#174330;border-color:#ade4c6;color:#d9f8e7}
+#quizShell .quiz-opt-btn.is-wrong {background:#452a2b;border-color:#f7b3b3;color:#ffe1e1}
+#quizShell .quiz-result-banner {background:var(--read-raised);border-color:var(--read-edge);color:var(--read-mint)}
+:is(#quizShell,#writingShell) .modal-close-btn {min-width:44px;min-height:44px}
+#writingShell .writing-textarea {font-size:16px}
+
+#readerShell.aho-reader-shell {background:var(--read-bg);color:var(--read-text)}
+#readerShell :is(.ar-header,.ar-player,.ar-sheet) {background:var(--read-panel);border-color:var(--read-edge);box-shadow:none}
+#readerShell .ar-title,#readerShell .ar-sheet h3 {font:600 19px/1.15 var(--read-serif)}
+#readerShell .ar-subtitle,#readerShell .ar-player-source,#readerShell .ar-sheet-note,#readerShell .ar-end-status {color:var(--read-muted)}
+#readerShell .ar-reader-heading {
+ margin:0 0 14px;color:var(--read-mint);font:750 10px/1.35 system-ui,sans-serif;letter-spacing:.14em;
+}
+#readerShell .ar-paragraph {font-family:var(--read-serif);color:var(--read-text)}
+#readerShell :is(.ar-header-font,.ar-trans-toggle,.ar-sheet-listen,.ar-guided-retry) {color:var(--read-mint);border-color:var(--read-edge)}
+#readerShell :is(.ar-collapse,.ar-round:not(.main),.ar-option,.ar-guided,.ar-end-btn.secondary,.ar-mn-box) {
+ background:var(--read-raised);border-color:var(--read-edge);color:var(--read-text);
+}
+#readerShell .ar-option select option {background:var(--read-panel)}
+#readerShell .ar-option.is-active {background:#224634;border-color:var(--read-mint);color:var(--read-mint)}
+#readerShell .ar-guided small {color:var(--read-muted)}
+#readerShell .ar-guided-toggle::before {background:#244437;border-color:#87a99a}
+#readerShell .ar-guided-toggle.is-active::before {background:#367451;border-color:var(--read-mint)}
+#readerShell .ar-guided-help {background:var(--read-mint);border-color:var(--read-mint);color:var(--read-bg)}
+#readerShell .ar-guided-help:disabled {opacity:.34}
+#readerShell .ar-seek {accent-color:var(--read-gold)}
+#readerShell :is(#ar-elapsed,.ar-status,.ar-sheet-meaning) {color:var(--read-gold)}
+#readerShell .ar-sentence.is-current {background:#224634;box-shadow:inset 0 -1px 0 #ade4c688}
+#readerShell .ar-word.is-current {background:var(--read-gold);color:var(--read-bg);border-color:var(--read-gold)}
+#readerShell .ar-word.is-selected,#readerShell .ar-word:active {outline-color:var(--read-mint);background:#285844;color:var(--read-text)}
+#readerShell .ar-end-btn:disabled {opacity:.5}
+#readerShell .ar-player.is-collapsed .ar-player-controls {bottom:max(9px,env(safe-area-inset-bottom,0px))}
+#readerShell .ar-player.is-collapsed .ar-collapse {bottom:max(9px,env(safe-area-inset-bottom,0px))}
+#readerShell .ar-player.is-collapsed {padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+@media(max-width:360px) {
+ .read-hero {min-height:165px}
+ .aho-read-view .book-card {grid-template-columns:38px minmax(0,1fr) 44px;gap:8px}
+ .read-book-art {width:38px}
+ .aho-read-view .detail-sticky-footer {padding-top:8px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .aho-read-view :is(.detail-screen,.book-card,.reading-scroll),:is(#filterBackdrop,#readerOverlay,#quizOverlay,#writingOverlay),
+ :is(#filterBackdrop,#readerOverlay,#quizOverlay,#writingOverlay) * {animation:none!important;transition:none!important}
+}
+
+#readerShell .ar-guided-help {display:grid;place-items:center}
+
+/* Reading-only astronomical clock scene. 20% panel opacity; keep text fully opaque. */
+.aho-read-view,#filterBackdrop,#readerOverlay,#quizOverlay,#writingOverlay {
+ --read-bg:#0b101a;--read-panel:#141c29;--read-raised:#27364a;--read-edge:#dae8ff45;
+ --read-text:#f8f8fa;--read-muted:#e0e6f0;--read-mint:#d5e4ff;
+ --read-glass:rgb(24 58 43 / .20);
+ --read-clock:url("./reading-astronomical-clock.webp?v=forest10");
+ --read-clock-shade:linear-gradient(180deg,rgb(6 10 18 / .56),rgb(8 12 21 / .64) 46%,rgb(8 12 21 / .84));
+}
+.app-shell.aho-read-view,.aho-read-view .detail-screen,#readerShell.aho-reader-shell {
+ background:var(--read-bg) var(--read-clock-shade) center / cover no-repeat;
+ background-image:var(--read-clock-shade),var(--read-clock);
+ background-position:center,61% center;
+ background-size:cover,cover;
+}
+.aho-read-view .read-hero {
+ background:linear-gradient(180deg,transparent,#0a111d44);
+ border-color:var(--read-edge);
+}
+.read-hero-copy {text-shadow:0 1px 5px #070b13,0 0 17px #070b13}
+.aho-read-view :is(.book-card,.read-resume,.detail-hero,.chapter-row,.writing-card,.detail-ai-btn,.quiz-row,.empty-state) {
+ background:var(--read-glass);
+}
+#readerShell .ar-text,#readerShell .ar-mn-box {
+ background:var(--read-glass);border:1px solid var(--read-edge);border-radius:18px;
+}
+#readerShell .ar-text {padding:13px 12px}
+#readerShell .ar-text .ar-paragraph:last-child {margin-bottom:0}
+#readerShell .ar-trans-toggle {margin-top:14px}
+#readerShell :is(.ar-header,.ar-player),.aho-read-view :is(.detail-sticky-footer,.bottom-nav) {
+ background:#0c1424b8;border-color:var(--read-edge);
+}
+.aho-read-view :is(.book-card,.read-resume,.detail-hero,.chapter-row,.writing-card,.detail-ai-btn,.quiz-row,.bottom-nav,.detail-sticky-footer),
+#readerShell :is(.ar-text,.ar-mn-box,.ar-player,.ar-header) {
+ -webkit-backdrop-filter:blur(7px);
+ backdrop-filter:blur(7px);
+}
+#readerShell .ar-paragraph,.aho-read-view :is(.detail-title,.book-title,.chapter-row-title) {text-shadow:0 1px 3px #050814a8}
+#readerShell .ar-word.is-current {text-shadow:none}
+.aho-read-view .nav-btn .nav-label {color:var(--read-muted)}
+.aho-read-view .nav-btn.is-active .nav-label {color:var(--read-gold)}
+@media(max-width:360px) {
+ #readerShell .ar-text {padding:10px}
+}
