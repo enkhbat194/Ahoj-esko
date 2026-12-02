@@ -8,7 +8,7 @@
 .app-shell.ahoj-sage-home{
  --forest-text:#f5f7f5;--forest-muted:#e1e9df;--forest-edge:rgba(231,243,230,.32);--forest-gold:#f2b84b;
  background-color:#07130e;
- background-image:linear-gradient(180deg,rgba(5,15,10,.22) 0%,rgba(5,15,10,.05) 24%,rgba(7,19,14,.24) 40%,rgba(7,19,14,.65) 69%,rgba(7,19,14,.92) 100%),url("./forest-home.webp?v=forest4");
+ background-image:linear-gradient(180deg,rgba(5,15,10,.22) 0%,rgba(5,15,10,.05) 24%,rgba(7,19,14,.24) 40%,rgba(7,19,14,.65) 69%,rgba(7,19,14,.92) 100%),url("./forest-home.webp?v=forest5");
  background-position:center,center;
  background-size:cover,cover;
  background-repeat:no-repeat;
@@ -76,7 +76,7 @@
 /* forest2 — owner-approved single-focus stage, one full-screen photo. */
 .app-shell:has(.ah-main-catalog.ah-stage-focus){
  --forest-text:#f5f7f5;--forest-muted:#e1e9df;--forest-edge:rgba(231,243,230,.32);--forest-gold:#f2b84b;
- --stage-image:url("./forest-home.webp?v=forest4");
+ --stage-image:url("./forest-home.webp?v=forest5");
  background-color:#07130e;
  background-image:linear-gradient(180deg,rgba(5,15,10,.30),rgba(5,15,10,.08) 24%,rgba(7,19,14,.04) 48%,rgba(7,19,14,.42) 69%,#07130ef5 100%),var(--stage-image);
  background-position:center;background-size:cover;background-repeat:no-repeat;
