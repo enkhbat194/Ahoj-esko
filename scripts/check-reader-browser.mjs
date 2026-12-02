@@ -48,7 +48,7 @@ async function assertHomeLanding(page) {
   for(const key of ["level","practice","nav"])assert.ok(glass[key]>0&&glass[key]<=.32,"Expected transparent "+key+": "+JSON.stringify(glass));
   assert.equal(glass.cta,"rgba(242, 184, 75, 0.88)","Yellow home action must stay unchanged");
   const release=await page.evaluate(async()=>{
-    const mod=await import('./course-dashboard.mjs?v=forest10');
+    const mod=await import('./course-dashboard.mjs?v=forest12');
     const remote=await (await fetch('/api/app-version',{cache:'no-store'})).json();
     const eligible={loaded:mod.APP_VERSION,remote:'forest1099999',home:true,visible:true,busy:false,attempted:false,progress:'saved'};
     return {loaded:mod.APP_VERSION,remote:remote.version,allowed:mod.canAutoUpdate(eligible),blockedLesson:!mod.canAutoUpdate({...eligible,home:false}),blockedAttempt:!mod.canAutoUpdate({...eligible,attempted:true}),blockedStorage:!mod.canAutoUpdate({...eligible,progress:'local-error'})};
@@ -390,16 +390,46 @@ try {
         },
       });
       window.SpeechRecognition = class {
-        constructor() { window.__lastRecognizer = this; }
+        constructor() { window.__lastRecognizer = this; this.results = []; }
         start() { this.onstart?.(); }
-        abort() { this.onend?.(); }
-        emit(transcript) {
+        abort() { window.__readerRecognizerAborted = true; this.onend?.(); }
+        emit(transcript, final = true) {
           const result = [{ transcript }];
-          result.isFinal = true;
-          this.onresult?.({ resultIndex: 0, results: [result] });
+          result.isFinal = final;
+          const index = this.results.findIndex(r => !r.isFinal);
+          const resultIndex = index < 0 ? this.results.length : index;
+          this.results.splice(resultIndex, 1, result);
+          this.onresult?.({ resultIndex, results: this.results });
+        }
+        replay() { this.onresult?.({ resultIndex: 0, results: this.results }); }
+        withdrawInterim() {
+          const resultIndex = this.results.findIndex(r => !r.isFinal);
+          if (resultIndex < 0) return;
+          this.results.length = resultIndex;
+          this.onresult?.({ resultIndex, results: this.results });
         }
       };
     });
+    await micPage.route("**/course-vosk.mjs?v=speech3", route => route.fulfill({
+      contentType:"application/javascript", body:`
+        let ready=false;
+        export function isCourseVoskReady(){return ready}
+        export async function loadCourseVosk(){ready=true}
+        export async function recognizeCoursePCM(){return {text:window.__mockLocalReaderText||""}}
+      `,
+    }));
+    await micPage.route("**/prak-capture.mjs", route => route.fulfill({
+      contentType:"application/javascript", body:`
+        export {assessBlob,loadPrak} from "./prak-capture.mjs?testOriginal";
+        export function capturePrak({onState}){
+          let resolve;
+          const result=new Promise(r=>{resolve=r});
+          onState("recording"); window.__mockLocalReaderCaptures=(window.__mockLocalReaderCaptures||0)+1;
+          return {result,stop(){resolve(new Blob(["synthetic"]))},cancel(){resolve(null)}};
+        }
+        export async function decodeRecordedPCM(){return new Float32Array(1600)}
+      `,
+    }));
     await mockSession(micPage);
     await micPage.goto(url, { waitUntil: "domcontentloaded" });
     await assertHomeLanding(micPage);
@@ -428,12 +458,28 @@ try {
     await micPage.locator("#ar-guided-toggle").click();
     assert.equal(await micPage.locator("#ar-guided-toggle").getAttribute("aria-checked"), "true");
     assert.equal(await micPage.locator(".ar-word.is-current").innerText(), "Slunce");
-    await micPage.evaluate(() => window.__lastRecognizer.emit("Slunce svítí nad Prahou"));
-    assert.equal(await micPage.locator(".ar-word.is-current").innerText(), "Ema",
-      "Czech STT did not advance past recognized sequence");
-    await micPage.evaluate(() => window.__lastRecognizer.emit("Slunce svítí nad Prahou"));
-    assert.equal(await micPage.locator(".ar-word.is-current").innerText(), "Ema",
-      "Duplicated STT final result incorrectly advanced");
+    const currentWord = micPage.locator(".ar-word.is-current");
+    const heardWords = micPage.locator(".ar-word.is-heard");
+    const transcript = micPage.locator("#ar-guided-transcript");
+    await micPage.evaluate(() => window.__lastRecognizer.emit("Slunce svítí nad",false));
+    assert.equal(await currentWord.innerText(),"Slunce","Interim must not commit any words");
+    assert.deepEqual(await heardWords.allTextContents(),["svítí","nad"]);
+    assert.equal(await transcript.innerText(),"Таньж буй: Slunce svítí nad");
+    await micPage.evaluate(() => window.__lastRecognizer.emit("nesmysl",false));
+    assert.equal(await heardWords.count(),0,"A revised interim must remove stale highlights");
+    await micPage.evaluate(() => window.__lastRecognizer.withdrawInterim());
+    assert.equal(await transcript.isVisible(),false,"A withdrawn interim must disappear");
+    await micPage.evaluate(() => window.__lastRecognizer.emit("Slunce nad Prahou"));
+    assert.equal(await currentWord.innerText(),"svítí","Do not skip the missing word");
+    await micPage.evaluate(() => window.__lastRecognizer.emit("sviti nad Prahou"));
+    assert.equal(await currentWord.innerText(),"svítí","Do not discard Czech diacritics");
+    await micPage.evaluate(() => window.__lastRecognizer.emit("Slunce svítí ehm svítí nad Prahou."));
+    assert.equal(await currentWord.innerText(),"Ema","Reread, Czech NFC, hesitation and repetition");
+    await micPage.evaluate(() => window.__lastRecognizer.replay());
+    assert.equal(await currentWord.innerText(),"Ema","Duplicated final results must not advance");
+    await micPage.evaluate(() => window.__lastRecognizer.onend?.());
+    assert.match(await transcript.innerText(),/^Танигдсан:/,"Final transcript stays visible when native capture ends");
+    assert.match(await micPage.locator("#ar-guided-message").innerText(),/Одоо: Ema/);
     await micPage.locator("#ar-word-help").click();
     assert.equal(await micPage.locator(".ar-word.is-current").innerText(), "Ema");
     assert.equal(await micPage.evaluate(() => window.__spokenTts.at(-1)?.text), "Ema",
@@ -447,6 +493,41 @@ try {
       "Wrong/misrecognized word must not advance");
     await micPage.locator("#ar-guided-toggle").click();
     assert.equal(await micPage.locator("#ar-guided-toggle").getAttribute("aria-checked"), "false");
+
+    // Browser advertises an open mic but sends no final text: explicitly recover.
+    await micPage.clock.install();
+    await micPage.locator("#ar-guided-toggle").click();
+    assert.match(await micPage.locator("#ar-guided-message").innerText(), /дуу хүлээж байна/);
+    await micPage.evaluate(() => {
+      window.__lastRecognizer.onaudiostart?.();
+      window.__lastRecognizer.onspeechstart?.();
+      window.__lastRecognizer.emit("Slunce", false);
+    });
+    assert.equal(await micPage.locator(".ar-word.is-current").innerText(), "Slunce");
+    await micPage.clock.fastForward(12500);
+    assert.match(await micPage.locator("#ar-guided-message").innerText(), /текст буцаасангүй/);
+    const fallback = micPage.locator("#ar-guided-local");
+    await fallback.click();
+    await micPage.waitForFunction(() => document.querySelector("#ar-guided-message").textContent.startsWith("Бэлэн."));
+    assert.equal(await micPage.evaluate(() => window.__mockLocalReaderCaptures || 0),0,"Model load must not start capture");
+    await micPage.evaluate(() => { window.__mockLocalReaderText=""; });
+    await micPage.locator("#ar-guided-retry").click();
+    await micPage.getByRole("button",{name:"Таниулах",exact:true}).click();
+    await micPage.waitForFunction(() => document.querySelector("#ar-guided-message").textContent.includes("Үг танигдсангүй"));
+    assert.equal(await micPage.locator(".ar-word.is-current").innerText(), "Slunce");
+    await micPage.evaluate(() => { window.__mockLocalReaderText="Slunce svítí"; });
+    await micPage.locator("#ar-guided-retry").click();
+    await micPage.getByRole("button",{name:"Таниулах",exact:true}).click();
+    await micPage.waitForFunction(() => document.querySelector(".ar-word.is-current").textContent === "nad");
+    await micPage.locator("#ar-guided-retry").click();
+    await micPage.getByRole("button",{name:"Таниулах",exact:true}).waitFor();
+    await micPage.evaluate(() => {
+      Object.defineProperty(document,"hidden",{configurable:true,value:true});
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    assert.match(await micPage.locator("#ar-guided-message").innerText(),/Апп далд орсон/);
+    assert.equal(await currentWord.innerText(),"nad","Do not accept a recording canceled on hide");
+    await micPage.locator("#ar-guided-toggle").click();
     await micPage.close();
     console.log("PASS mocked Czech browser TTS chapter continuity + STT guided word sequence + word-help");
   }
@@ -457,6 +538,7 @@ try {
     await diagPage.addInitScript(() => {
       Object.defineProperty(window, "SpeechRecognition", { configurable: true, value: undefined });
       Object.defineProperty(window, "webkitSpeechRecognition", { configurable: true, value: undefined });
+      Object.defineProperty(window, "MediaRecorder", { configurable: true, value: undefined });
       Object.defineProperty(navigator, "mediaDevices", {
         configurable: true,
         value: { getUserMedia: async () => ({

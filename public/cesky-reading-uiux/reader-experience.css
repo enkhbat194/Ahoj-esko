@@ -599,3 +599,12 @@
 @media(max-width:360px) {
  #readerShell .ar-text {padding:10px}
 }
+
+/* Recover from browser speech failure without squeezing the current-word status. */
+#readerShell .ar-guided:has(#ar-guided-local:not([hidden])) {flex-wrap:wrap}
+#readerShell #ar-guided-local {order:5;min-height:38px;flex:1 0 100%}
+
+/* Provisional speech follows the text without implying confirmed progress. */
+#readerShell .ar-word.is-heard {text-decoration:underline dotted var(--read-mint);text-underline-offset:.24em}
+#readerShell #ar-guided-transcript {color:var(--read-mint);margin-top:3px}
+#readerShell #ar-guided-transcript[hidden] {display:none}

@@ -25,6 +25,9 @@
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   };
   const normalizeCzech = (value) => String(value || "").trim().toLocaleLowerCase("cs-CZ");
+  const guidedTokens = (text) => String(text || "").toLocaleLowerCase("cs-CZ").normalize("NFC")
+    .match(/[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*/gu)?.map((word) => word.replaceAll("’", "'")) || [];
+  const GUIDED_HESITATIONS = new Set(["ehm", "hmm"]);
   const sentenceParts = (text) => {
     const matches = String(text || "").match(/[^.!?]+(?:[.!?]+[»”"’\])]*|$)/gu);
     return (matches || [text]).map((s) => s.trim()).filter(Boolean);
@@ -58,6 +61,8 @@
       this.guidedRecognition = null;
       this.guidedHelpUtterance = null;
       this.guidedError = "";
+      this.guidedPreviewIds = [];
+      this.guidedTentative = false;
       this.guidedProcessedResults = new Set();
       this.kind = this.ch.audioUrl ? "file" :
         (typeof window.speechSynthesis !== "undefined" &&
@@ -103,7 +108,7 @@
           }
           const id = this.words.length;
           const token = {
-            id, sentenceId, text: match[0],
+            id, sentenceId, text: match[0], guideKey: guidedTokens(match[0])[0],
             start: match.index, end: match.index + match[0].length
           };
           tokens.push(token);
@@ -167,11 +172,12 @@
           '</div>' +
           '<button type="button" class="ar-collapse" id="ar-collapse" aria-label="Тоглуулагч хураах">⌄</button>' +
           '<div class="ar-player-source" id="ar-source" aria-live="polite"></div>' +
-          '<div class="ar-guided" aria-label="Дуудаж унших: Чех STT туршилтын горим">' +
+          '<div class="ar-guided" aria-label="Дуудаж унших: Чех яриа таних">' +
             '<span class="ar-guided-icon" aria-hidden="true">' +
               '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>' +
-            '</span><div class="ar-guided-copy"><strong>Дуудаж унших</strong><small id="ar-guided-message" aria-live="polite">Чех яриа таних туршилт</small></div>' +
+            '</span><div class="ar-guided-copy"><strong>Дуудаж унших</strong><small id="ar-guided-message" aria-live="polite">Чех яриа таних</small><small id="ar-guided-transcript" hidden></small></div>' +
             '<button type="button" id="ar-word-help" class="ar-guided-help" aria-label="Гацсан одоогийн үгийг сонсох" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button>' +
+            '<button type="button" id="ar-guided-local" class="ar-guided-retry" hidden>Төхөөрөмжөөр таних</button>' +
             '<button type="button" id="ar-guided-retry" class="ar-guided-retry" hidden>Үргэлжлүүлэх</button>' +
             '<button type="button" id="ar-guided-toggle" class="ar-guided-toggle" role="switch" aria-checked="false" aria-label="Дуудаж унших горимыг асаах">●</button>' +
           '</div>' +
@@ -206,8 +212,10 @@
         trans: this.host.querySelector("#ar-translation-toggle"),
         guideToggle: this.host.querySelector("#ar-guided-toggle"),
         guideMessage: this.host.querySelector("#ar-guided-message"),
+        guideTranscript: this.host.querySelector("#ar-guided-transcript"),
         guideHelp: this.host.querySelector("#ar-word-help"),
-        guideRetry: this.host.querySelector("#ar-guided-retry")
+        guideRetry: this.host.querySelector("#ar-guided-retry"),
+        guideLocal: this.host.querySelector("#ar-guided-local")
       };
     }
 
@@ -220,15 +228,28 @@
       this.refs.play.addEventListener("click", () => this.togglePlay());
       this.refs.guideToggle.addEventListener("click", () => this.toggleGuided());
       this.refs.guideHelp.addEventListener("click", () => this.playStuckWord());
+      this.guideVisibility = () => {
+        if (!document.hidden || !(this.guidedRecognition ||
+            ["local-loading", "local-recording", "local-processing"].includes(this.guidedPhase))) return;
+        this.abortGuidedRecognition();
+        this.setGuidedPhase("ready", "Апп далд орсон тул микрофон зогслоо.");
+      };
+      document.addEventListener("visibilitychange", this.guideVisibility);
       this.host.querySelector("#ar-prak").addEventListener("click", async () => {
         const target=this.words[this.guidedIndex]?.text || "Dobrý den";
-        this.abortGuidedRecognition(); this.guidedActive=false; this.setGuidedPhase("off");
+        this.stopGuided();
         if(this.audio) this.audio.pause(); if(window.speechSynthesis) window.speechSynthesis.cancel();
         try { const m=await import("./prak-trial.mjs?v=1");m.openPrakTrial(target); } catch(e) { this.setGuidedPhase("error",e.message); }
       });
       this.refs.guideRetry.addEventListener("click", () => {
         if (!this.guidedActive) this.checkMicrophone();
+        else if (this.guidedPhase === "local-recording") this.guidedCapture?.stop();
+        else if (this.guidedEngine === "local") this.startGuidedLocal();
         else this.startGuidedRecognition();
+      });
+      this.refs.guideLocal.addEventListener("click", () => {
+        this.guidedEngine = "local";
+        this.startGuidedLocal();
       });
       this.refs.back.addEventListener("click", () => this.skip(-5));
       this.refs.forward.addEventListener("click", () => this.skip(5));
@@ -543,6 +564,11 @@
       this.report("Энэ өгүүлбэрийн тусдаа аудио/хугацаа холбогдоогүй.");
     }
 
+    canUseGuidedLocal() {
+      return window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && !!window.MediaRecorder &&
+        !!(window.AudioContext || window.webkitAudioContext);
+    }
+
     getRecognitionConstructor() {
       return window.SpeechRecognition || window.webkitSpeechRecognition || null;
     }
@@ -602,20 +628,23 @@
       const progress = Math.min(this.guidedIndex, this.words.length) + "/" + this.words.length;
       const message = this.guidedError ||
         (this.guidedPhase === "listening" ? "Сонсож байна · " + progress + " · " + word :
-        this.guidedPhase === "starting" ? "Микрофоны зөвшөөрлийг шалгаж байна…" :
+        this.guidedPhase === "starting" ? "Микрофон нээгдэж байна…" :
         this.guidedPhase === "help" ? "Одоогийн үгийг сонсгож байна: " + word :
         this.guidedPhase === "completed" ? "Бүх үг танигдлаа (дуудлагын оноо биш)" :
         this.guidedPhase === "paused" ? "Толь нээлттэй · Үргэлжлүүлэх дарна уу" :
         this.guidedActive ? "Үргэлжлүүлэх дарж микрофоноо нээнэ үү · " + word :
-        available ? "Чех үгийг дарааллаар нь таних туршилт" : supportError);
-      this.refs.guideMessage.textContent = message;
+        available ? "Тодруулсан үгээс эхлээд бүтэн өгүүлбэрээр уншиж болно" : supportError);
+      if (this.refs.guideMessage.textContent !== message) this.refs.guideMessage.textContent = message;
       this.refs.guideHelp.disabled = !this.guidedActive ||
         this.guidedPhase === "completed" || this.guidedPhase === "help" ||
         !this.getCzechVoice();
       this.refs.guideRetry.hidden = this.guidedActive ?
-        !["ready", "paused", "error"].includes(this.guidedPhase) : available;
-      this.refs.guideRetry.textContent = this.guidedActive ?
-        "Үргэлжлүүлэх" : "Микрофон шалгах";
+        !["ready", "paused", "error", "local-recording"].includes(this.guidedPhase) : available;
+      this.refs.guideRetry.textContent = !this.guidedActive ? "Микрофон шалгах" :
+        this.guidedPhase === "local-recording" ? "Таниулах" :
+        this.guidedEngine === "local" ? "Унших" : "Үргэлжлүүлэх";
+      this.refs.guideLocal.hidden = !this.guidedActive || this.guidedEngine === "local" ||
+        !["ready", "error"].includes(this.guidedPhase) || !this.canUseGuidedLocal();
     }
 
     toggleGuided() {
@@ -625,7 +654,7 @@
         return;
       }
       const supportError = this.speechSupportMessage();
-      if (supportError) {
+      if (supportError && !this.canUseGuidedLocal()) {
         this.setGuidedPhase("error", supportError);
         this.report(supportError);
         return;
@@ -640,19 +669,29 @@
       this.speaking = false;
       this.paused = false;
       this.guidedActive = true;
+      this.guidedEngine = supportError ? "local" : "browser";
       this.guidedIndex = 0;
       this.setWord(this.words[0].id);
       this.setSentence(this.words[0].sentenceId);
-      this.startGuidedRecognition();
+      if (this.guidedEngine === "local") this.startGuidedLocal();
+      else this.startGuidedRecognition();
       this.syncUI();
     }
 
     abortGuidedRecognition() {
       this.guidedSession += 1;
+      this.showGuidedTranscript("");
+      clearTimeout(this.guidedWatchdog);
+      this.guidedCapture?.cancel();
+      this.guidedCapture = null;
+      this.guidedAbort?.abort();
+      this.guidedAbort = null;
       const old = this.guidedRecognition;
       this.guidedRecognition = null;
       if (old) {
         old.onstart = null;
+        old.onaudiostart = null;
+        old.onspeechstart = null;
         old.onresult = null;
         old.onerror = null;
         old.onend = null;
@@ -690,50 +729,59 @@
       recognizer.continuous = true;
       recognizer.interimResults = true;
       recognizer.maxAlternatives = 1;
+      let heardAudio = false, heardSpeech = false, gotFinal = false;
+      const watchdog = (ms) => {
+        clearTimeout(this.guidedWatchdog);
+        this.guidedWatchdog = setTimeout(() => {
+          if (session !== this.guidedSession || !this.guidedActive) return;
+          this.abortGuidedRecognition();
+          this.setGuidedPhase("error", heardSpeech ?
+            "Яриа барьсан ч таних систем текст буцаасангүй." :
+            heardAudio ? "Микрофон нээлттэй ч Чех яриа танигдсангүй." :
+              "Микрофоноос дуу ирсэн нь батлагдсангүй.");
+        }, ms);
+      };
       recognizer.onstart = () => {
-        if (session === this.guidedSession && this.guidedActive) this.setGuidedPhase("listening");
+        if (session === this.guidedSession && this.guidedActive)
+          this.setGuidedPhase("listening", "Таних горим эхэллээ · дуу хүлээж байна");
+      };
+      recognizer.onaudiostart = () => {
+        if (session !== this.guidedSession || !this.guidedActive) return;
+        heardAudio = true;
+        this.setGuidedPhase("listening", "Микрофон нээлттэй · тодруулсан үгээс эхлээрэй");
+      };
+      recognizer.onspeechstart = () => {
+        if (session !== this.guidedSession || !this.guidedActive) return;
+        heardSpeech = true;
+        watchdog(12000);
+        this.setGuidedPhase("listening", "Яриа илэрлээ · таньж байна…");
       };
       recognizer.onresult = (event) => {
         if (session !== this.guidedSession || !this.guidedActive) return;
-        for (let i = event.resultIndex || 0; i < event.results.length; i += 1) {
+        const interim = [];
+        for (let i = 0; i < event.results.length; i += 1) {
           const result = event.results[i];
-          if (!result.isFinal || this.guidedProcessedResults.has(i)) continue;
+          const text = result[0]?.transcript?.trim() || "";
+          if (!result.isFinal) {
+            if (text) interim.push(text);
+            continue;
+          }
+          if (i < (event.resultIndex || 0) || this.guidedProcessedResults.has(i)) continue;
           this.guidedProcessedResults.add(i);
-          const text = result[0] && result[0].transcript || "";
-          const spokenWords = text.toLocaleLowerCase("cs-CZ").normalize("NFC")
-            .match(/[\p{L}\p{M}]+/gu) || [];
-          let accepted = 0;
-          for (const spokenWord of spokenWords) {
-            const expected = this.words[this.guidedIndex];
-            if (!expected) break;
-            const target = expected.text.toLocaleLowerCase("cs-CZ").normalize("NFC")
-              .replace(/[^\p{L}\p{M}]/gu, "");
-            if (spokenWord !== target) break;
-            this.guidedIndex += 1;
-            accepted += 1;
-            if (this.guidedIndex >= this.words.length) {
-              if (this.repeat) {
-                this.guidedIndex = 0;
-                this.setGuidedPhase("listening", "Нэг мөчлөг дууслаа · эхний үг рүү буцлаа");
-              } else {
-                this.setGuidedPhase("completed");
-                this.abortGuidedRecognition();
-                this.setWord(-1);
-                this.clearSentenceHighlight();
-                return;
-              }
-            }
-          }
-          const expected = this.words[this.guidedIndex];
-          if (expected) {
-            this.setWord(expected.id);
-            this.setSentence(expected.sentenceId);
-          }
-          if (accepted === 0 && spokenWords.length) {
-            this.setGuidedPhase("listening", "Одоогийн үг танигдсангүй. Дахин хэлээрэй: " + (expected?.text || ""));
-          } else {
-            this.setGuidedPhase("listening");
-          }
+          if (!text) continue;
+          gotFinal = true;
+          this.acceptGuidedTranscript(text);
+          if (session !== this.guidedSession) return;
+          heardSpeech = false;
+          watchdog(12000);
+        }
+        const partial = interim.join(" ");
+        if (partial) {
+          heardSpeech = true;
+          this.showGuidedTranscript(partial, true);
+          this.setGuidedPhase("listening", "Таньж байна… · " + this.guidedIndex + "/" + this.words.length);
+        } else if (this.guidedTentative) {
+          this.showGuidedTranscript("");
         }
       };
       recognizer.onerror = (event) => {
@@ -746,23 +794,140 @@
           "language-not-supported": "Энэ төхөөрөмж cs-CZ яриа танихыг дэмжихгүй байна.",
           "no-speech": "Яриа сонсогдсонгүй. Үргэлжлүүлэх дарж дахин оролдоно уу."
         };
+        this.abortGuidedRecognition();
         this.setGuidedPhase("error", errors[event.error] || "Яриа танихад алдаа гарлаа: " + (event.error || "unknown"));
       };
       recognizer.onend = () => {
         if (session !== this.guidedSession || !this.guidedActive) return;
+        clearTimeout(this.guidedWatchdog);
         this.guidedRecognition = null;
         if (this.guidedPhase !== "completed" && this.guidedPhase !== "error") {
-          this.setGuidedPhase("ready", "Микрофон зогслоо. Үргэлжлүүлэх дарж дахин сонсоно.");
+          if (this.guidedTentative) this.showGuidedTranscript("");
+          this.setGuidedPhase("ready", gotFinal ?
+            "Микрофон зогслоо · " + this.guidedIndex + "/" + this.words.length +
+              " · Одоо: " + (this.words[this.guidedIndex]?.text || "") :
+            "Таних горим текст өгөхөөс өмнө зогслоо. Дахин оролдоно уу.");
         }
       };
       this.setGuidedPhase("starting");
       try {
         // Recognition.start() prompts for microphone permission. Avoid using
         // getUserMedia concurrently: some iOS WebKit builds mute its track.
+        watchdog(12000);
         recognizer.start();
       } catch (_error) {
-        this.guidedRecognition = null;
+        this.abortGuidedRecognition();
         this.setGuidedPhase("error", "Микрофон эхэлсэнгүй. Дахин оролдох товчийг дарна уу.");
+      }
+    }
+
+    // A transcript is evidence only for the next contiguous words. Allow a
+    // reread of the already-confirmed prefix and common hesitations, never
+    // skip an expected Czech word or strip Czech vowel length/diacritics.
+    matchGuidedWords(spoken) {
+      let cursor = this.guidedIndex;
+      const expected = this.words[cursor];
+      if (!expected || !spoken.length) return cursor;
+      const tokens = this.sentences[expected.sentenceId].tokens;
+      const sentenceStart = tokens[0].id;
+      const prefix = this.words.slice(sentenceStart, cursor);
+      let offset = 0;
+      if (spoken[0] !== expected.guideKey && prefix.length && spoken.length > prefix.length &&
+          prefix.every((word, i) => word.guideKey === spoken[i])) offset = prefix.length;
+      for (const word of spoken.slice(offset)) {
+        if (word === this.words[cursor]?.guideKey) {
+          cursor += 1;
+          if (cursor === this.words.length) break;
+        } else if (GUIDED_HESITATIONS.has(word) ||
+            (cursor > 0 && word === this.words[cursor - 1].guideKey)) {
+          continue;
+        } else break;
+      }
+      return cursor;
+    }
+
+    showGuidedTranscript(text, tentative = false) {
+      this.guidedTentative = tentative && !!text;
+      for (const id of this.guidedPreviewIds) {
+        this.host.querySelector('[data-word="' + id + '"]')?.classList.remove("is-heard");
+      }
+      this.guidedPreviewIds = [];
+      if (tentative && text) {
+        const matched = this.matchGuidedWords(guidedTokens(text));
+        for (let id = this.guidedIndex + 1; id < matched; id += 1) {
+          this.host.querySelector('[data-word="' + id + '"]')?.classList.add("is-heard");
+          this.guidedPreviewIds.push(id);
+        }
+      }
+      const output = this.refs?.guideTranscript;
+      if (!output) return;
+      output.hidden = !text;
+      output.textContent = text ? (tentative ? "Таньж буй: " : "Танигдсан: ") + text.slice(0, 85) : "";
+    }
+
+    acceptGuidedTranscript(text) {
+      const spoken = guidedTokens(text);
+      const previous = this.guidedIndex;
+      this.guidedIndex = this.matchGuidedWords(spoken);
+      if (this.guidedIndex === this.words.length) {
+        if (this.repeat) this.guidedIndex = 0;
+        else {
+          this.abortGuidedRecognition();
+          this.setGuidedPhase("completed");
+          this.setWord(-1);
+          this.clearSentenceHighlight();
+          return;
+        }
+      }
+      const expected = this.words[this.guidedIndex];
+      if (!expected) return;
+      this.showGuidedTranscript(spoken.length ? text : "");
+      this.setWord(expected.id);
+      this.setSentence(expected.sentenceId);
+      const position = this.guidedIndex + "/" + this.words.length + " · ";
+      this.setGuidedPhase(this.guidedEngine === "local" ? "ready" : "listening",
+        position + (!spoken.length ? "Үг танигдсангүй. Одоо: " :
+          this.guidedIndex === previous ? "Таарсангүй. Дахиад: " : "Одоо: ") + expected.text);
+    }
+
+    async startGuidedLocal() {
+      if (!this.guidedActive || !this.canUseGuidedLocal()) return;
+      this.abortGuidedRecognition();
+      const session = this.guidedSession;
+      const current = () => this.guidedActive && session === this.guidedSession;
+      this.setGuidedPhase("local-loading", "Төхөөрөмжийн Чех яриа танигчийг шалгаж байна…");
+      try {
+        const local = await import("./course-vosk.mjs?v=speech3");
+        if (!current()) return;
+        if (!local.isCourseVoskReady()) {
+          this.setGuidedPhase("local-loading", "Чех яриа танигч ачаалж байна…");
+          await local.loadCourseVosk();
+          if (current()) this.setGuidedPhase("ready", "Бэлэн. «Унших» дарж тодруулсан үгээс эхлээрэй.");
+          return;
+        }
+        const {capturePrak, decodeRecordedPCM} = await import("./prak-capture.mjs");
+        if (!current()) return;
+        const controller = new AbortController();
+        this.guidedAbort = controller;
+        this.guidedCapture = capturePrak({seconds: 12, onState: () => {
+          if (current()) this.setGuidedPhase("local-recording", "Бичиж байна · дуусаад «Таниулах» дарна уу");
+        }});
+        const blob = await this.guidedCapture.result;
+        if (!current()) return;
+        this.guidedCapture = null;
+        this.setGuidedPhase("local-processing", "Уншсаныг таньж байна…");
+        const pcm = await decodeRecordedPCM(blob);
+        if (!current()) return;
+        const result = await local.recognizeCoursePCM(pcm, {signal: controller.signal});
+        if (!current()) return;
+        this.guidedAbort = null;
+        this.acceptGuidedTranscript(result.text || "");
+      } catch (err) {
+        if (!current()) return;
+        this.abortGuidedRecognition();
+        this.setGuidedPhase("error", err?.name === "NotAllowedError" ?
+          "Микрофон ашиглах зөвшөөрөл өгөгдөөгүй." :
+          "Төхөөрөмжийн танилт ажилласангүй. Дахин оролдоно уу.");
       }
     }
 
@@ -788,10 +953,15 @@
         if (session !== this.guidedSession || !this.guidedActive) return;
         this.guidedHelpUtterance = null;
         // Explicit restart is safer on iOS than a repeated recognition loop.
-        this.setGuidedPhase("ready", "Жишгийг сонслоо · Үргэлжлүүлэх дарж өөрөө хэлнэ үү");
+        const action = this.guidedEngine === "local" ? "Унших" : "Үргэлжлүүлэх";
+        this.setGuidedPhase("ready", "Жишгийг сонслоо · «" + action + "» дарж өөрөө хэлнэ үү");
       };
       utterance.onend = finish;
-      utterance.onerror = finish;
+      utterance.onerror = () => {
+        if (session !== this.guidedSession || !this.guidedActive) return;
+        this.guidedHelpUtterance = null;
+        this.setGuidedPhase("ready", "Үгийн жишиг аудио тоглосонгүй. Өөрөө дахин уншиж болно.");
+      };
       window.speechSynthesis.speak(utterance);
     }
 
@@ -853,7 +1023,7 @@
     }
 
     showWord(id) {
-      if (this.guidedActive && this.guidedRecognition) {
+      if (this.guidedActive && this.guidedPhase !== "completed" && (this.guidedRecognition || this.guidedEngine === "local")) {
         this.abortGuidedRecognition();
         this.setGuidedPhase("paused");
       }
@@ -912,6 +1082,7 @@
     }
 
     destroy() {
+      document.removeEventListener("visibilitychange", this.guideVisibility);
       this.generation += 1;
       if (this.ttsTimer !== null) clearTimeout(this.ttsTimer);
       this.ttsTimer = null;
