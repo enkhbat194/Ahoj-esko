@@ -1,0 +1,170 @@
+/* AHOJ Natural Emerald Glass — migration candidate, 2026-12-02.
+ * Owner reference: Příroda & Pocit HTML. Base: 16aa685d153401465d556eab8ee9af9a02dcbcd0.
+ * NOT linked or enabled. Enable only in a local full-app QA session via
+ * html[data-ahoj-theme="natural-emerald"] and a stylesheet loaded after legacy CSS.
+ * Keep route, scoring, progress, storage, audio, auth and content behavior unchanged.
+ * No external assets, network requests, generated content, or fake progress.
+ * Cards/dictionary currently have placeholder routes in the inspected entry;
+ * CSS cannot implement missing functionality. Real photos require approved local assets.
+ */
+:root[data-ahoj-theme="natural-emerald"] {
+  color-scheme: dark;
+  --ah-bg: #07130e;
+  --ah-shell: #0e2219;
+  --ah-card: #163326;
+  --ah-raised: #1f4735;
+  --ah-text: #f5f7f5;
+  --ah-secondary: #cbd6ce;
+  --ah-gold: #f2b84b;
+  --ah-gold-pressed: #e8a838;
+  --ah-success: #34d399;
+  --ah-error: #fca5a5;
+  --ah-m: #60a5fa;
+  --ah-f: #f472b6;
+  --ah-n: #34d399;
+  --ah-edge: rgba(203,214,206,.23);
+  --ah-panel: rgba(14,34,25,.88);
+  --ah-shadow: 0 12px 32px rgba(7,19,14,.36);
+  --ah-radius: 24px;
+  --ah-touch: 44px;
+  --ah-font: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --ah-serif: Georgia,"Times New Roman",serif;
+  /* Temporary compatibility aliases; migrate use sites before removal. */
+  --bg-outer: var(--ah-bg);
+  --bg-shell: var(--ah-shell);
+  --bg-card: var(--ah-card);
+  --bg-nav: var(--ah-shell);
+  --bg-elevated: var(--ah-raised);
+  --border-subtle: var(--ah-edge);
+  --border-glass: var(--ah-edge);
+  --text-primary: var(--ah-text);
+  --text-secondary: var(--ah-secondary);
+  --text-muted: var(--ah-secondary);
+  --accent-orange: var(--ah-gold);
+  --accent-orange-bright: var(--ah-gold-pressed);
+  --accent-gold: var(--ah-gold);
+  --accent-gold-soft: var(--ah-gold);
+  --accent-green: var(--ah-success);
+  --accent-sage-text: var(--ah-secondary);
+}
+html[data-ahoj-theme="natural-emerald"] body {
+  background: var(--ah-bg);
+  color: var(--ah-text);
+  font-family: var(--ah-font);
+}
+[data-ahoj-theme="natural-emerald"] .app-shell {
+  background: radial-gradient(ellipse at 70% 0%,var(--ah-raised),transparent 60%),var(--ah-bg);
+  color: var(--ah-text);
+}
+[data-ahoj-theme="natural-emerald"] .app-shell :is(.topbar,.bottom-nav),
+[data-ahoj-theme="natural-emerald"] :is(.drawer-panel,.sheet-panel,.modal-shell) {
+  background: var(--ah-panel);
+  color: var(--ah-text);
+  border-color: var(--ah-edge);
+}
+[data-ahoj-theme="natural-emerald"] :is(.glass-surface,.glass-tile,.glass-pill,.book-card,.sage-home-card,.placeholder-card,.stats-card,.ai-context-banner,.reader-text-card,.quiz-question-card,.writing-card) {
+  background: linear-gradient(150deg,rgba(31,71,53,.94),rgba(14,34,25,.94));
+  border-color: var(--ah-edge);
+  color: var(--ah-text);
+  box-shadow: var(--ah-shadow);
+}
+[data-ahoj-theme="natural-emerald"] .app-shell .nav-btn.is-active .nav-icon-wrap {
+  background: var(--ah-gold);
+  border-color: var(--ah-gold);
+  color: var(--ah-bg);
+}
+[data-ahoj-theme="natural-emerald"] .app-shell .nav-btn.is-active .nav-icon-wrap svg,
+[data-ahoj-theme="natural-emerald"] .app-shell .nav-btn.is-active .nav-icon-wrap svg * {
+  color: var(--ah-bg);
+  stroke: var(--ah-bg) !important;
+}
+[data-ahoj-theme="natural-emerald"] .app-shell .nav-btn.is-active .nav-label {
+  color: var(--ah-gold);
+}
+[data-ahoj-theme="natural-emerald"] :is(.chapter-cta,.detail-primary-btn,.placeholder-cta,.ai-send-btn,.modal-btn.primary,.sage-home-continue) {
+  background: var(--ah-gold);
+  color: var(--ah-bg);
+  border-color: var(--ah-gold);
+}
+[data-ahoj-theme="natural-emerald"] :is(.search-box,.ai-input-bar,.writing-textarea) {
+  background: var(--ah-card);
+  border-color: var(--ah-edge);
+  color: var(--ah-text);
+}
+[data-ahoj-theme="natural-emerald"] :is(.library-title,.detail-title,.sage-home-hero h1,.chapter-title,.ar-chapter-title) {
+  font-family: var(--ah-serif);
+  color: var(--ah-text);
+}
+[data-ahoj-theme="natural-emerald"] :is(.ah-main-catalog,.ah-private,.sage-entry) {
+  color: var(--ah-text);
+  font-family: var(--ah-font);
+}
+[data-ahoj-theme="natural-emerald"] :is(.ah-main-catalog,.ah-private) :is(.topic-card,.catalog-card,.panel) {
+  background: linear-gradient(155deg,var(--ah-raised),var(--ah-shell));
+  border-color: var(--ah-edge);
+  color: var(--ah-text);
+}
+[data-ahoj-theme="natural-emerald"] :is(.ah-main-catalog,.ah-private,.sage-entry) button.primary {
+  background: var(--ah-gold);
+  color: var(--ah-bg);
+  border-color: var(--ah-gold);
+}
+[data-ahoj-theme="natural-emerald"] .ah-main-catalog :is(.eyebrow,.topic-meta,.muted),
+[data-ahoj-theme="natural-emerald"] .ah-private .muted {
+  color: var(--ah-secondary);
+}
+[data-ahoj-theme="natural-emerald"] .ah-main-catalog .orbital { display: none; }
+[data-ahoj-theme="natural-emerald"] .ah-private {
+  background: radial-gradient(ellipse at 80% 10%,var(--ah-raised),transparent 55%),var(--ah-bg);
+}
+[data-ahoj-theme="natural-emerald"] .ah-private :is(.round-audio,.round-mic) {
+  box-shadow: none;
+  border-color: var(--ah-edge);
+}
+[data-ahoj-theme="natural-emerald"] .ah-private .round-mic {
+  background: var(--ah-gold);
+  color: var(--ah-bg);
+}
+[data-ahoj-theme="natural-emerald"] .ah-private .bar .current { background: var(--ah-gold); }
+[data-ahoj-theme="natural-emerald"] .ah-private .speech-target .recognized { color: var(--ah-success); }
+[data-ahoj-theme="natural-emerald"] .ah-private .speech-target .missed { color: var(--ah-error); }
+[data-ahoj-theme="natural-emerald"] #readerShell.aho-reader-shell {
+  background: var(--ah-bg);
+  color: var(--ah-text);
+}
+[data-ahoj-theme="natural-emerald"] .aho-reader-shell :is(.ar-header,.ar-player,.ar-sheet) {
+  background: var(--ah-shell);
+  color: var(--ah-text);
+  border-color: var(--ah-edge);
+}
+[data-ahoj-theme="natural-emerald"] .aho-reader-shell :is(.ar-subtitle,.ar-sheet-note,.ar-player-source) {
+  color: var(--ah-secondary);
+}
+[data-ahoj-theme="natural-emerald"] .aho-reader-shell .ar-paragraph {
+  font-family: var(--ah-serif);
+  line-height: 1.75;
+}
+[data-ahoj-theme="natural-emerald"] :is(.ah-main-catalog,.ah-private,.aho-reader-shell,.app-shell,.sage-entry) :is(button,a,input,textarea,select):focus-visible {
+  outline: 3px solid var(--ah-gold);
+  outline-offset: 2px;
+}
+[data-ahoj-theme="natural-emerald"] :is(.chapter-cta,.detail-primary-btn,.modal-btn,.placeholder-cta,.sage-home-continue) {
+  min-height: var(--ah-touch);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ahoj-theme="natural-emerald"] :is(.app-shell,.ah-private,.sage-entry,.aho-reader-shell) * {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* Migration acceptance before activation:
+ * - move inline/static/dynamically injected style tokens into a single shared file;
+ * - preserve current 5 tabs, horizontal topic/lesson navigation, guided reader;
+ * - audit every foreground/background pair, 320/390/430px, actual Safari;
+ * - fix missing Cards/Dictionary using existing data IDs, not dummy vocabulary;
+ * - recall prompts must not reveal target; no duplicate playback buttons;
+ * - exact audio cache state, real microphone feedback, no invented pronunciation score;
+ * - run npm run lint, npm run build and existing full-browser route tests;
+ * - never remove legacy modules/assets until import and route reachability are verified.
+ */
