@@ -1,4 +1,4 @@
-import {mountCourseAuth,logoutCourse} from './course-auth.mjs?v=auth1';
+import {mountCourseAuth,logoutCourse} from './course-auth.mjs?v=sage1';
 import {flushProgress,clearProgressSession} from './course-progress.mjs?v=progress1';
 const gate=document.getElementById('ahoj-auth-gate');
 let authorized=false,checking=false,leaving=false;
