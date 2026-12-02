@@ -1,0 +1,61 @@
+
+/* Sage Glass: deliberately scoped to the entry gate and home route. */
+:root{--sage-photo:url("data:image/webp;base64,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")}
+#ahoj-auth-gate.sage-entry{position:fixed;inset:0;z-index:2147483647;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;background:linear-gradient(150deg,#f6faf8,#d1e3da);color:#2d2e2b;justify-content:flex-start;padding:max(16px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#ahoj-auth-gate.sage-entry .catalog-card{display:flex;flex-direction:column;gap:14px;background:rgba(250,253,251,.86);border:1px solid white;border-radius:28px;color:#2d2e2b;padding:20px;box-shadow:0 10px 35px #50605a18}
+#ahoj-auth-gate.sage-entry .muted{color:#50605a}
+#ahoj-auth-gate.sage-entry input,#ahoj-auth-gate.sage-entry button{font:inherit;width:100%;padding:11px 14px;background:#f7faf8;color:#2d2e2b;border:1px solid #b9cabe;min-height:48px;border-radius:16px}
+#ahoj-auth-gate.sage-entry .primary{background:linear-gradient(135deg,#81938a,#405a4e);color:white;border-color:transparent;font-weight:700}
+#ahoj-auth-gate.sage-entry .sage-login-brand{color:#304c43!important;font-weight:800}
+#ahoj-auth-gate.sage-entry .sage-login-scene{height:132px;border-radius:20px;background:linear-gradient(0deg,#eff5f0 0%,transparent 60%),var(--sage-photo) center/cover no-repeat;flex-shrink:0}
+#ahoj-auth-gate.sage-entry .sage-welcome{width:min(100%,440px);margin:auto;display:flex;flex-direction:column;gap:18px;text-align:center}
+.sage-wordmark{font-size:38px;letter-spacing:-1px;font-weight:850;color:#304c43}
+.sage-welcome h1{font-size:30px;line-height:1.2;margin:0;color:#304c43;letter-spacing:-.6px}
+.sage-welcome .sage-welcome-art{height:clamp(150px,27vh,245px);border-radius:24px;background:linear-gradient(0deg,#e0ebe5 0%,transparent 50%),var(--sage-photo) center/cover no-repeat}
+.sage-welcome .sage-features{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sage-welcome .sage-features span{padding:12px 8px;font-size:13px;background:#f9fcfaa8;border:1px solid white;border-radius:16px;color:#304c43}
+#ahoj-auth-gate.sage-entry .sage-back{width:auto;align-self:flex-start;background:transparent;border:0;padding:4px 12px;min-height:44px}
+#ahoj-auth-gate.sage-entry .catalog-card[hidden],#ahoj-auth-gate.sage-entry .sage-welcome[hidden]{display:none!important}
+#ahoj-home-btn{margin-right:auto;font-weight:800;font-size:22px;color:inherit;background:transparent;border:none;min-height:44px;padding:4px 8px;cursor:pointer}
+.app-shell.ahoj-sage-home{background:linear-gradient(155deg,#f6faf8,#d6e5dd);color:#2d2e2b;box-shadow:0 0 40px #50605a20}
+.ahoj-sage-home .topbar{background:#edf4ef;color:#304c43;backdrop-filter:none}
+.ahoj-sage-home .menu-btn{background:#f8fbf9;border:1px solid white;box-shadow:none}
+.ahoj-sage-home .hamburger span{background:#304c43}
+.ahoj-sage-home .bottom-nav{background:#f6faf8e8;border-top:1px solid white;color:#304c43;border-radius:24px 24px 0 0}
+.ahoj-sage-home .nav-btn{color:#304c43;background:transparent}
+.ahoj-sage-home .nav-btn svg{color:#304c43}
+.ahoj-sage-home .nav-btn .nav-label{color:#304c43}
+.ahoj-sage-home .nav-btn.is-active .nav-icon-wrap{background:linear-gradient(135deg,#81938a,#50605a);border:1px solid white;box-shadow:none;color:white}
+.ahoj-sage-home .nav-btn.is-active .nav-icon-wrap svg{color:white}
+.sage-home-body{overflow:auto;height:100%;min-height:0;overscroll-behavior:contain;padding:10px 16px 18px;display:flex;flex-direction:column;gap:14px;font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.sage-home-body *{box-sizing:border-box}
+.sage-home-hero{position:relative;min-height:150px;border-radius:24px;overflow:hidden;display:flex;align-items:center;padding:14px;background:linear-gradient(90deg,#eff5f0 12%,#eff5f0e8 41%,#eff5f000 100%),var(--sage-photo) center right/cover no-repeat}
+.sage-home-hero h1{font-size:clamp(23px,6.5vw,29px);line-height:1.15;letter-spacing:-.7px;max-width:76%;color:#2d2e2b;margin:0}
+.sage-home-hero strong{color:#506f61}
+.sage-home-card{border:1px solid white;border-radius:24px;background:#f8fbf9c9;color:#304c43;box-shadow:0 8px 20px #50605a12;padding:14px;text-align:left;min-height:44px}
+.sage-home-continue{display:flex;align-items:center;gap:12px;width:100%;cursor:pointer}
+.sage-home-continue span:nth-child(2){flex:1}
+.sage-home-card strong,.sage-home-card small{display:block}
+.sage-home-card strong{font-size:16px;line-height:1.3}
+.sage-home-card small{color:#50605a;font-size:12px;margin-top:5px;line-height:1.4}
+.sage-home-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,#edf5ef,#a9c4b4);color:#304c43;flex:none}
+.sage-home-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sage-home-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sage-home-head h2{font-size:19px;margin:0;color:#2d2e2b}
+.sage-home-head button{font-size:12px;color:#304c43;background:transparent;border:0;padding:10px 4px;min-height:44px;cursor:pointer}
+.sage-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sage-home-grid button{min-height:116px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;cursor:pointer}
+.sage-home-card .sage-planned{font-size:11px;color:#50605a}
+.sage-home-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid white;border-radius:18px;background:#ffffff9e}
+.sage-home-options label{display:flex;align-items:center;gap:5px;font-size:12px;color:#304c43;min-height:36px}
+.sage-home-options input{accent-color:#50605a}
+.sage-home-options p{grid-column:1/-1;font-size:12px;color:#50605a;margin:0}
+.sage-home-body button:focus-visible,#ahoj-auth-gate.sage-entry button:focus-visible{outline:2px solid #50605a;outline-offset:2px}
+@media(max-width:350px){.sage-home-body{padding-inline:10px}.sage-home-card{padding:11px}.sage-home-grid{gap:7px}}
+
+#ahoj-auth-gate *{box-sizing:border-box}
+#ahoj-auth-gate h2,#ahoj-auth-gate p{margin:0;line-height:1.4}
+#ahoj-auth-gate [hidden]{display:none!important}
+#ahoj-auth-gate button:disabled{opacity:.55}
+#ahoj-auth-gate input:focus-visible{outline:2px solid #50605a;outline-offset:2px}
+.ahoj-sage-home .nav-btn svg [stroke]:not([stroke="none"]){stroke:#50605a}.ahoj-sage-home .nav-btn.is-active svg [stroke]:not([stroke="none"]){stroke:#fff}
