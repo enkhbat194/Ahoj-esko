@@ -21,3 +21,6 @@ Candidate: public/cesky-reading-uiux/natural-emerald.candidate.css (not loaded; 
 
 ## 2026-12-02 — Approved forest home (forest1)
 Owner approved one full-bleed photo of a calm sunlit forest path, bottom fade to dark moss; no extra image tiles or characters. Compact level card near top; equal six tabs (Home plus existing five study destinations), open visual space, modest logo, thin glass edges, three practice links (listening, speaking, review), one primary continuation button, and existing optional modules in disclosure. Never hardcode mock progress or duration. Use existing source image, not a recreated fairytale scene. Source location/photographic provenance not independently verified.
+
+## 2026-12-02 — Approved single-focus stages (forest2)
+Owner approved one stage card at bottom, large unobstructed forest scene, small previous/next controls and horizontal swipe, no A0–B2 selector row. Retain all canonical modules in stored order, show real count and recorded exercise progress, no invented lock or mastery. One local landscape for each stage selection; currently alternate supplied forest path and bridge until further owner-approved assets are available. Keep all six tabs, existing lesson selection/runner and authenticated data. No additional image cards or background animation.

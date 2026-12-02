@@ -72,3 +72,51 @@
 @media(max-width:350px){.sage-home-body.forest-home-body{padding-inline:12px}.app-shell .nav-label{font-size:9px}.forest-practice-grid{gap:5px}.forest-practice{padding:7px}.forest-practice strong{font-size:12px}.forest-practice small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.forest-home-body button:active{transform:none}.app-shell .nav-btn{transition:none}}
 @supports not ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))){.forest-glass,.app-shell.ahoj-sage-home .bottom-nav{background:#163326e6}}
+
+/* forest2 — owner-approved single-focus stage, one full-screen photo. */
+.app-shell:has(.ah-stage-focus){
+ --forest-text:#f5f7f5;--forest-muted:#e1e9df;--forest-edge:rgba(231,243,230,.32);--forest-gold:#f2b84b;
+ --stage-image:url("./forest-home.webp");
+ background-color:#07130e;
+ background-image:linear-gradient(180deg,rgba(5,15,10,.30),rgba(5,15,10,.08) 24%,rgba(7,19,14,.04) 48%,rgba(7,19,14,.42) 69%,#07130ef5 100%),var(--stage-image);
+ background-position:center;background-size:cover;background-repeat:no-repeat;
+ color:var(--forest-text);
+}
+.app-shell:has(.ah-stage-focus[data-scene="bridge"]){--stage-image:url("./forest-bridge.webp")}
+.app-shell:has(.ah-stage-focus) .main-area{background:transparent}
+.app-shell:has(.ah-stage-focus) .topbar{background:transparent;border:0;padding:8px 16px;color:var(--forest-text)}
+.app-shell:has(.ah-stage-focus) #ahoj-home-btn{font:600 28px/1 Georgia,serif;letter-spacing:.6px;text-align:left;text-shadow:0 2px 7px #07130e;padding:4px 0}
+.app-shell:has(.ah-stage-focus) #ahoj-home-btn::after{content:"ČESKY SNADNO";display:block;font:500 9px/1.4 system-ui,sans-serif;letter-spacing:2px;margin-top:5px;color:var(--forest-muted)}
+.app-shell:has(.ah-stage-focus) .menu-btn{background:rgba(12,33,23,.36);border:1px solid var(--forest-edge);box-shadow:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.app-shell:has(.ah-stage-focus) .hamburger span{background:var(--forest-text)}
+.app-shell:has(.ah-stage-focus) .bottom-nav{margin:0 10px max(6px,env(safe-area-inset-bottom,0px));padding:5px 4px;background:rgba(12,32,23,.62);border:1px solid var(--forest-edge);border-radius:24px;box-shadow:none;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.app-shell:has(.ah-stage-focus) .nav-btn .nav-label{color:var(--forest-muted)}
+.app-shell:has(.ah-stage-focus) .nav-btn.is-active{background:rgba(242,184,75,.10)}
+.app-shell:has(.ah-stage-focus) .nav-btn.is-active .nav-icon-wrap{background:transparent;border:0;box-shadow:none}
+.app-shell:has(.ah-stage-focus) .nav-btn.is-active .nav-label{color:var(--forest-gold)}
+.app-shell:has(.ah-main-catalog.ah-stage-focus) .nav-btn.is-active .nav-icon-wrap svg *{stroke:#f2b84b!important}
+section.ah-main-catalog.ah-stage-focus{height:100%;min-height:0;background:transparent;padding:10px 16px 10px;gap:10px;touch-action:pan-y;overflow-y:auto;overflow-x:hidden;color:#f5f7f5}
+.ah-stage-focus>*{flex-shrink:0;min-width:0}
+.ah-stage-focus .stage-focus-head{text-align:center;padding:14px 0 0;text-shadow:0 2px 10px #07130e}
+.ah-stage-focus .stage-focus-head h1{font:600 clamp(29px,8vw,40px)/1.15 Georgia,serif;letter-spacing:-.4px;margin:0 0 6px}
+.ah-stage-focus .stage-subtitle{font-size:13px;color:#e1e9df;line-height:1.35;overflow-wrap:anywhere}
+.ah-stage-focus .stage-open-space{flex:1 0 clamp(44px,22dvh,200px)}
+.ah-stage-focus .stage-focus-nav{display:flex;align-items:center;justify-content:center;gap:20px}
+.ah-stage-focus .stage-focus-nav button{width:44px;height:44px;min-width:44px;padding:0;font:400 28px/1 system-ui;border-radius:50%;background:rgba(20,43,30,.48);border:1px solid rgba(231,243,230,.27);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:none}
+.ah-stage-focus .stage-counter{font-size:15px;min-width:72px;text-align:center;font-variant-numeric:tabular-nums}
+.ah-stage-focus .stage-focus-card{display:grid;gap:8px;padding:16px;border:1px solid rgba(232,246,229,.33);border-radius:24px;background:rgba(15,40,28,.52);backdrop-filter:blur(16px) saturate(110%);-webkit-backdrop-filter:blur(16px) saturate(110%);box-shadow:inset 0 1px 0 #ffffff12}
+.ah-stage-focus .stage-number{color:#d5e99a;font-size:13px;font-weight:700}
+.ah-stage-focus .stage-focus-card h2{font:600 clamp(21px,6.4vw,30px)/1.18 Georgia,serif;letter-spacing:-.2px;color:#f5f7f5;overflow-wrap:anywhere}
+.ah-stage-focus .stage-meter{display:flex;align-items:center;gap:9px;margin:2px 0 4px;font-variant-numeric:tabular-nums;min-width:0}
+.ah-stage-focus .stage-meter strong{font-size:14px}
+.ah-stage-focus .stage-meter-track{flex:1;min-width:20px;height:7px;background:#e8ede934;border-radius:8px;overflow:hidden}
+.ah-stage-focus .stage-meter-track span{display:block;width:0;height:100%;border-radius:8px;background:#d1e790}
+.ah-stage-focus .stage-completed{font-size:11px;white-space:nowrap;color:#e1e9df}
+.ah-stage-focus button.stage-start{width:100%;min-height:48px;background:linear-gradient(100deg,#d0e2a3e8,#ebdf8af2);color:#10291d;border-color:#e3e9b7a0;border-radius:18px;box-shadow:none;font-weight:750}
+.ah-stage-focus .stage-status{font-size:11px;line-height:1.3;color:#e1e9df}
+.ah-stage-focus [hidden]{display:none!important}
+.ah-stage-focus button:focus-visible{outline:2px solid #f2b84b;outline-offset:2px}
+@media(max-height:680px){section.ah-main-catalog.ah-stage-focus{padding-top:4px;gap:6px}.ah-stage-focus .stage-focus-head{padding-top:0}.ah-stage-focus .stage-focus-head h1{font-size:29px}.ah-stage-focus .stage-open-space{flex-basis:24px}.ah-stage-focus .stage-focus-card{padding:11px;gap:6px}.ah-stage-focus button.stage-start{min-height:44px}.app-shell:has(.ah-stage-focus) .topbar{padding-block:4px}}
+@media(max-width:350px){section.ah-main-catalog.ah-stage-focus{padding-inline:12px}.ah-stage-focus .stage-focus-card{padding:11px}.ah-stage-focus .stage-meter{gap:6px}.ah-stage-focus .stage-completed{font-size:10px}}
+@supports not ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))){.ah-stage-focus .stage-focus-card,.app-shell:has(.ah-stage-focus) .bottom-nav{background:#163326ed}}
+@media(prefers-reduced-motion:reduce){.ah-stage-focus *{animation:none!important;transition:none!important}.ah-stage-focus button:active{transform:none}}

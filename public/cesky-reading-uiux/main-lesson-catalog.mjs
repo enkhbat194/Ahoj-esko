@@ -32,6 +32,22 @@ async function loadHomeSummary(isCurrent=()=>true){
  if(['idle','unavailable'].includes(progressPhase()))await initProgress();
  return isCurrent()?homeSnapshot():null;
 }
+
+/** Report recorded steps, not mastery; do not invent progress when account data is unavailable. */
+export function stageOverview(lessons,readProgress,phase){
+ const known=['saved','local','local-error'].includes(phase);
+ let total=0,done=0,finished=0;
+ for(const lesson of lessons){
+  const size=lesson.exercises.length;total+=size;
+  if(!known||!size)continue;
+  const record=readProgress(lesson.id);
+  const steps=record?.total===size&&Array.isArray(record.events)?Math.min(record.events.length,size):0;
+  done+=steps;if(steps===size)finished++;
+ }
+ return {total,done:known?done:null,finished:known?finished:null,percent:known&&total?Math.floor(100*done/total):null};
+}
+export function stageSwipe(dx,dy){return Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)*1.35?(dx<0?1:-1):0;}
+
 function addStyles(){if(document.getElementById('ahoj-main-catalog-style'))return;const s=element('style');s.id='ahoj-main-catalog-style';s.textContent=`
 .ah-main-catalog{--glass-text:#f0f6f2;--glass-muted:#a4b9b0;--glass-accent:#c1f3d8;--glass-edge:rgba(190,239,213,.17);height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:8px 16px 14px;box-sizing:border-box;color:var(--glass-text);background:radial-gradient(ellipse at 78% 8%,#142d24 0%,transparent 50%),radial-gradient(ellipse at 5% 80%,#10221b 0%,transparent 48%),#080d0b;overflow:auto;overscroll-behavior:contain;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;scrollbar-width:none}
 .ah-main-catalog *{box-sizing:border-box}.ah-main-catalog h2{font-size:clamp(21px,6vw,27px);font-weight:700;letter-spacing:-.5px;line-height:1.15;margin:0;overflow-wrap:anywhere}.ah-main-catalog p{margin:0;line-height:1.4}.ah-main-catalog .muted{color:var(--glass-muted);font-size:12px}.ah-main-catalog .warning{font-size:12px;color:#e6c6a0}.ah-main-catalog button,.ah-main-catalog input{font:inherit;min-height:44px;max-width:100%;padding:9px 13px;background:linear-gradient(145deg,rgba(190,239,213,.09),rgba(190,239,213,.025));color:var(--glass-text);border:1px solid var(--glass-edge);border-radius:16px;white-space:normal;overflow-wrap:anywhere;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}.ah-main-catalog button{cursor:pointer}.ah-main-catalog button:active{transform:scale(.985)}.ah-main-catalog button:focus-visible,.ah-main-catalog input:focus-visible{outline:2px solid #a1edc4;outline-offset:2px}.ah-main-catalog button:disabled{opacity:.38}.ah-main-catalog .primary{background:linear-gradient(135deg,#d9f7e5,#a1dabb);color:#10291d;font-weight:750;border-color:#dbf9e6;box-shadow:0 6px 18px #00000066,inset 0 1px 0 white}.ah-main-catalog .full{width:100%}.ah-main-catalog .catalog-head{display:flex;flex-direction:column;gap:4px;flex:none}.ah-main-catalog .levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:3px;gap:3px;border-radius:17px;background:#07110b80;border:1px solid var(--glass-edge);flex:none;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}.ah-main-catalog .levels button{min-width:0;min-height:44px;padding:4px;border:0;box-shadow:none;background:transparent;color:#a9bdb2;font-size:13px;font-weight:650;border-radius:13px}.ah-main-catalog .levels .active{background:linear-gradient(140deg,#ddf6e7,#a2d9b8);color:#10291d;box-shadow:0 2px 8px #0005}.ah-main-catalog .track{display:flex;flex:1 0 252px;min-height:252px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;gap:12px;touch-action:pan-x;overscroll-behavior-x:contain}.ah-main-catalog .track::-webkit-scrollbar{display:none}.ah-main-catalog .topic-card{flex:0 0 100%;min-width:0;min-height:0;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:17px;border-radius:29px;border:1px solid #b4ecd23b;background:radial-gradient(ellipse at 75% 0%,var(--tint,#1c3b2a),transparent 67%),linear-gradient(145deg,#1c3027b3,#0a1510db);box-shadow:inset 0 1px 1px #ffffff19;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);overflow:hidden}.ah-main-catalog .topic-art{flex:1;min-height:70px;display:flex;align-items:center;justify-content:center}.ah-main-catalog .emblem{display:grid;place-items:center;width:clamp(72px,13dvh,110px);aspect-ratio:1;border-radius:29%;background:linear-gradient(145deg,#d1ffe535,#b0dfbf0d);border:1px solid #c2f3d356;box-shadow:inset 0 1px 1px #ffffff55,0 18px 42px #00000088;color:#e9f8ef}.ah-main-catalog .emblem svg{width:51%;height:51%;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}.ah-main-catalog .topic-copy{display:grid;gap:6px}.ah-main-catalog .topic-copy .muted{font-size:13px}.ah-main-catalog .topic-copy h2{font-size:clamp(19px,5.6vw,27px);line-height:1.2}.ah-main-catalog .topic-meta{font-size:12px;color:#b3c9bc}.ah-main-catalog .topic-card .primary{min-height:50px;width:100%;border-radius:18px}.ah-main-catalog .catalog-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}.ah-main-catalog .catalog-nav button{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;font-size:26px;line-height:1}.ah-main-catalog .catalog-nav .counter{display:grid;gap:2px;text-align:center}.ah-main-catalog .catalog-nav .counter strong{font-size:13px}.ah-main-catalog .catalog-nav .counter span{font-size:11px;color:var(--glass-muted)}.ah-main-catalog .catalog-card{background:linear-gradient(145deg,#1b2c23b3,#102018b3);border:1px solid var(--glass-edge);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px}.ah-main-catalog .catalog-row{display:flex;width:100%;align-items:center;text-align:left;gap:11px;min-height:57px;padding:8px 11px;border-radius:17px}.ah-main-catalog .catalog-row .num{width:34px;height:34px;flex:none;display:grid;place-items:center;border:1px solid #b6e7c72b;border-radius:12px;background:#a7e6c213;color:#c1f3d8;font-size:13px;font-weight:700}.ah-main-catalog .catalog-row strong{flex:1;font-size:13.5px;line-height:1.25;font-weight:650}.ah-main-catalog .catalog-row .chevron{font-size:24px;color:#a3c4b0;line-height:1}.ah-main-catalog .lesson-list{display:flex;flex-direction:column;gap:7px;min-height:0;overflow-y:auto;scrollbar-width:thin}.ah-main-catalog .back{align-self:flex-start;min-height:44px;font-size:13px}.ah-main-catalog input{width:100%;margin:8px 0}.ah-main-catalog .lesson-head{flex:none;display:grid;gap:5px;padding:3px 0}.ah-main-catalog .footer-note{color:#a4b9b0;font-size:11px;flex:none}.app-shell:has(.ah-main-catalog) .topbar{background:#0a1510d9;border-bottom:1px solid #b4e9cd17}.app-shell:has(.ah-main-catalog) .bottom-nav{background:#0c1711ed;border-color:#c2eed520;box-shadow:0 -10px 30px #00000055}.app-shell:has(.ah-main-catalog) .nav-btn.is-active .nav-icon-wrap{background:linear-gradient(135deg,#b3e6c630,#80cfaa15);border-color:#b3e6c655;box-shadow:inset 0 1px 0 #fff2}.app-shell:has(.ah-main-catalog) .nav-btn.is-active .nav-label{color:#c1f3d8}.app-shell:has(.ah-main-catalog) .nav-btn.is-active svg{color:#c1f3d8;stroke:#c1f3d8}
@@ -49,7 +65,7 @@ export function renderMainStages(root){
  function fail(err){if(!alive())return;section.replaceChildren(element('h2','Сургалтын сан'),element('p',err.message,'warning'));alphabet();section.append(button('Дахин шалгах',()=>renderMainStages(root),'primary full'))}
  function openLesson(l){if(!runner)runner=mountPrivateLesson(document.body,{showLaunch:false,progress:{get:progressFor,save:saveProgress}});runner.open(pack,l.id)}
  function showLessons(m,ls){
-  if(!alive()||!ls.length)return;section.replaceChildren();
+  if(!alive()||!ls.length)return;section.classList.remove('ah-stage-focus');delete section.dataset.scene;section.replaceChildren();
   const head=element('div','','lesson-head');const back=button('‹  Сэдвүүд',showCatalog,'back');head.append(back,element('p',level+' · '+m.title_cs,'muted'),element('h2',m.title_mn));section.append(head);
   if(m.id==='A0-M01')head.append(button('Авиа · Сонсох сан',()=>window.AhojPhonetics?.open(),'back'));
   const track=element('div','','track lesson-track');track.setAttribute('aria-label','Хичээл сонгох');
@@ -66,7 +82,84 @@ export function renderMainStages(root){
   track.addEventListener('scroll',()=>{const j=Math.max(0,Math.min(ls.length-1,Math.round(track.scrollLeft/(track.clientWidth+12))));if(j!==i)sync(j)},{passive:true});go(i,'instant');requestAnimationFrame(()=>{if(alive()&&track.isConnected)go(i,'instant')});section.scrollTop=0;
  }
  function symbol(m){const icons={letter:'<path d="M3 18 9 5l6 13M5 14h8m4-4c5-3 6 2 6 4v4m0-5c-5-2-8 4-4 5 2 1 4-1 4-3"/>',chat:'<path d="M20 11a8 8 0 0 1-8 8H5l1.5-4A8 8 0 1 1 20 11Z"/><path d="M8 10h8m-8 4h5"/>',number:'<path d="M9 3 6 21m12-18-3 18M4 9h17M3 15h17"/>',people:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-3a6 6 0 0 1 12 0v3m1-6a5 5 0 0 1 6 5v1"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10m-9 11v-7h4v7"/>',food:'<path d="M5 3v6a3 3 0 0 0 6 0V3M8 3v18m10-18c-3 3-4 7-4 10h4m0-10v18"/>',travel:'<rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 13h16M8 19l-2 2m10-2 2 2M8 7h8"/>',work:'<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M9 7V4h6v3M3 13h18m-11 0v2h4v-2"/>',health:'<path d="M12 21 4 13C-1 7 7 1 12 7c5-6 13 0 8 6Z"/><path d="M8 12h3l1-3 2 6 1-3h3"/>',nature:'<path d="M19 4C6 2 3 9 7 15c4 7 14 1 12-11Z"/><path d="m5 21 9-10"/>',book:'<path d="M12 6C8 3 5 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-2-1-5-1-9 2v15"/>',shape:'<rect x="3" y="3" width="8" height="8" rx="2"/><circle cx="17" cy="7" r="4"/><path d="m3 21 5-8 5 8Zm13-7h5v7h-5z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',shop:'<path d="M4 8h16l1 13H3L4 8Zm4 0V6a4 4 0 0 1 8 0v2"/>',document:'<path d="M5 3h9l5 5v13H5zM14 3v5h5M8 12h8m-8 4h6"/>',culture:'<path d="M4 17h16M3 9l9-6 9 6H3Zm3 2v6m6-6v6m6-6v6M3 21h18"/>'};const t=m.title_cs.toLowerCase();const kind=/abeceda/.test(t)?'letter':/pozdrav|kontakt|komunikac|diskus|seznam/.test(t)?'chat':/čísla/.test(t)?'number':/rodin|vztah|lidé|osobní/.test(t)?'people':/bydlení|dům/.test(t)?'home':/jídlo|stravov/.test(t)?'food':/cestov|doprav/.test(t)?'travel':/práce|profes/.test(t)?'work':/zdrav|tělo|pojišt|kriz/.test(t)?'health':/přírod|počas|země|zvíř/.test(t)?'nature':/škol|vzděl|četb|češtin/.test(t)?'book':/barvy/.test(t)?'shape':/čas|režim/.test(t)?'clock':/naku|obchod|obleč|finance/.test(t)?'shop':/úřad|úřední|životopis/.test(t)?'document':'culture';const art=element('div','','emblem');art.setAttribute('aria-hidden','true');art.innerHTML='<svg viewBox="0 0 24 24">'+icons[kind]+'</svg>';return art}
- function showCatalog(){if(!alive())return;section.replaceChildren();const head=element('div','','catalog-head');head.append(element('h2','Үе давах'),element('p',`${pack.modules.length} сэдэв · ${pack.lessons.length} хичээлийн бүртгэл`,'muted'));const audioState=element('p','','muted');audioState.setAttribute('role','status');head.append(audioState);const signout=button('Гарах',async()=>{signout.disabled=true;try{await flushProgress();clearProgressSession();await logoutCourse()}catch{signout.disabled=false;audioState.textContent='Гарахад алдаа гарлаа. Дахин оролдоно уу.'}},'back');head.append(signout);const progressStatus=element('p','','muted');progressStatus.setAttribute('role','status');head.append(progressStatus);const updateProgress=phase=>{if(!section.isConnected)return;progressStatus.textContent=phase==='saved'?'Ахиц үүлэнд хадгалагдсан':phase==='local'?'Ахиц төхөөрөмжид хадгалагдсан · дахин синхрончилно':phase==='local-error'?'Төхөөрөмжийн хадгалалт дүүрсэн':phase==='loading'?'Ахиц уншиж байна…':'Ахицын холболт бэлэн биш';for(const b of section.querySelectorAll('[data-progress-lesson]')){const p=progressFor(b.dataset.progressLesson);if(p)b.textContent=p.events.length<p.total?'Үргэлжлүүлэх · '+p.events.length+'/'+p.total:'Дахин үзэх · '+p.total+'/'+p.total}};progressOff?.();progressOff=watchProgress(updateProgress);const ordered=pack.modules.flatMap(m=>m.id==='A0-M01'?groupAlphabet(pack):pack.lessons.filter(l=>l.id.startsWith(m.id+'-')));const unfinished=ordered.find(l=>{const p=progressFor(l.id);return p&&p.events.length<p.total});if(unfinished)head.append(button('Үргэлжлүүлэх · '+unfinished.objective_mn,()=>openLesson(unfinished),'primary full'));const off=watchCourseAudio(s=>{audioState.textContent=s.phase==='ready'?'Аудио бэлэн · '+s.done:s.phase==='downloading'?'Аудио автоматаар татаж байна · '+Math.floor(s.done/s.total*100)+'%':s.phase==='verifying'?'Аудио шалгаж байна · '+s.done+'/'+s.total:s.phase==='error'?'Аудио таталт амжилтгүй · хичээлээс дахин оролдоно уу.':'Аудио сан шалгаж байна…';if(!audioState.isConnected&&s.phase!=='idle'&&s.phase!=='checking')queueMicrotask(()=>{if(!audioState.isConnected)off()})});section.append(head);const tabs=element('div','','levels');for(const l of levels){const b=button(l,()=>{if(level!==l){level=l;moduleId=null;showCatalog()}},l===level?'active':'');b.setAttribute('aria-pressed',String(l===level));tabs.append(b)}section.append(tabs);const modules=pack.modules.filter(m=>m.level===level);if(!modules.length)return;let i=Math.max(0,modules.findIndex(m=>m.id===moduleId));moduleId=modules[i].id;const track=element('div','','track');track.setAttribute('aria-label','Сэдэв сонгох');const palette=['#214735','#1b3e2c','#254637','#194337','#30483a'];for(const [j,m] of modules.entries()){const ls=m.id==='A0-M01'?groupAlphabet(pack):pack.lessons.filter(l=>l.id.startsWith(m.id+'-'));const card=element('article','','topic-card');card.style.setProperty('--tint',palette[j%palette.length]);const art=element('div','','topic-art');art.append(symbol(m));const copy=element('div','','topic-copy');copy.append(element('p',m.title_cs,'muted'),element('h2',m.title_mn),element('p',ls.length+(m.id==='A0-M01'?' багц · авиа, үсэг':' хичээл · 9 алхам'),'topic-meta'));const cta=button(m.id==='A0-M01'?'Цагаан толгой сурах':'Хичээлүүдийг харах',()=>showLessons(m,ls),'primary');card.append(art,copy,cta);track.append(card)}section.append(track);const nav=element('div','','catalog-nav');const prev=button('‹',()=>go(i-1));prev.setAttribute('aria-label','Өмнөх сэдэв');const next=button('›',()=>go(i+1));next.setAttribute('aria-label','Дараагийн сэдэв');const count=element('div','','counter'),n=element('strong'),hint=element('span','Хажуу тийш гүйлгэнэ');count.append(n,hint);nav.append(prev,count,next);section.append(nav,element('p','Ноорог сургалт · аудио, дуудлага баталгаажаагүй','footer-note'));function sync(j){i=j;moduleId=modules[i].id;n.textContent=`${i+1} / ${modules.length} · ${level}`;prev.disabled=i===0;next.disabled=i===modules.length-1;for(const [k,card] of [...track.children].entries()){card.setAttribute('aria-hidden',String(k!==i));card.querySelector('button').tabIndex=k===i?0:-1}}function go(j,behavior='smooth'){j=Math.max(0,Math.min(modules.length-1,j));const card=track.children[j];track.scrollTo({left:card.offsetLeft-track.children[0].offsetLeft,behavior});sync(j)}track.addEventListener('scroll',()=>{const width=track.clientWidth+12;const j=Math.max(0,Math.min(modules.length-1,Math.round(track.scrollLeft/width)));if(j!==i)sync(j)},{passive:true});go(i,'instant');requestAnimationFrame(()=>{if(alive()&&track.isConnected)go(i,'instant')});section.scrollTop=0}
+
+ let disposeStageWatch=null;
+ function showCatalog(){
+  if(!alive())return;
+  disposeStageWatch?.();
+  section.replaceChildren();
+  section.classList.add('ah-stage-focus');
+  const modules=pack.modules.slice();
+  const lessonsFor=m=>m.id==='A0-M01'?groupAlphabet(pack):pack.lessons.filter(l=>l.id.startsWith(m.id+'-'));
+  if(!modules.length){section.append(element('p','Сэдэв олдсонгүй.','warning'));return;}
+  let i=modules.findIndex(m=>m.id===moduleId);
+  if(i<0){
+   i=modules.findIndex(m=>{const ls=lessonsFor(m);const summary=stageOverview(ls,progressFor,progressPhase());return summary.finished!==ls.length;});
+   if(i<0)i=modules.length-1;
+  }
+  const head=element('header','','stage-focus-head');
+  head.append(element('h1','Үе давах'),element('p','Чех хэлийг шат дараатай сур.','stage-subtitle'));
+  const open=element('div','','stage-open-space');
+  open.setAttribute('aria-hidden','true');
+  const nav=element('div','','stage-focus-nav');
+  const prev=button('‹',()=>move(-1));prev.setAttribute('aria-label','Өмнөх үе');
+  const next=button('›',()=>move(1));next.setAttribute('aria-label','Дараагийн үе');
+  const counter=element('span','','stage-counter');counter.setAttribute('aria-live','polite');
+  nav.append(prev,counter,next);
+  const card=element('article','','stage-focus-card');
+  const eyebrow=element('p','','stage-number'),title=element('h2'),subtitle=element('p','','stage-subtitle');
+  const meter=element('div','','stage-meter'),pct=element('strong','—'),bar=element('div','','stage-meter-track'),fill=element('span'),completed=element('span','','stage-completed');
+  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','Бүртгэгдсэн дасгалын явц');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.append(fill);
+  meter.append(pct,bar,completed);
+  const startBtn=button('Хичээлүүдийг харах',()=>{const m=modules[i];showLessons(m,lessonsFor(m));},'primary stage-start');
+  const audioState=element('p','','stage-status');audioState.hidden=true;audioState.setAttribute('role','status');
+  const progressStatus=element('p','','stage-status');progressStatus.hidden=true;progressStatus.setAttribute('role','status');
+  card.append(eyebrow,title,subtitle,meter,startBtn,audioState,progressStatus);
+  section.append(head,open,nav,card);
+  function updateProgress(){
+   if(!alive())return;
+   const m=modules[i],ls=lessonsFor(m),summary=stageOverview(ls,progressFor,progressPhase());
+   pct.textContent=summary.percent===null?'—':summary.percent+'%';
+   completed.textContent=(summary.finished===null?'—':summary.finished)+' / '+ls.length+(m.id==='A0-M01'?' багц':' хичээл');
+   fill.style.width=(summary.percent??0)+'%';
+   if(summary.percent===null){bar.removeAttribute('aria-valuenow');bar.setAttribute('aria-valuetext','Ахиц уншигдаагүй');}
+   else{bar.setAttribute('aria-valuenow',String(summary.percent));bar.removeAttribute('aria-valuetext');}
+   const phase=progressPhase();
+   progressStatus.hidden=!['unavailable','local-error'].includes(phase);
+   progressStatus.textContent=phase==='local-error'?'Төхөөрөмжийн хадгалалт дүүрсэн':phase==='unavailable'?'Ахицын мэдээлэл түр боломжгүй':'';
+   for(const b of section.querySelectorAll('[data-progress-lesson]')){
+    const p=progressFor(b.dataset.progressLesson);
+    if(p)b.textContent=p.events.length<p.total?'Үргэлжлүүлэх · '+p.events.length+'/'+p.total:'Дахин үзэх · '+p.total+'/'+p.total;
+   }
+  }
+  function paint(){
+   const m=modules[i];moduleId=m.id;level=m.level;
+   section.dataset.scene=i%2===0?'forest':'bridge';
+   counter.textContent=(i+1)+' / '+modules.length;
+   eyebrow.textContent=(i+1)+'-р үе';
+   title.textContent=m.title_mn;subtitle.textContent=m.title_cs;
+   prev.disabled=i===0;next.disabled=i===modules.length-1;
+   startBtn.disabled=lessonsFor(m).length===0;
+   updateProgress();
+  }
+  function move(delta){const target=Math.max(0,Math.min(modules.length-1,i+delta));if(target!==i){i=target;paint();}}
+  let touch=null;
+  const onStart=e=>{if(!section.classList.contains('ah-stage-focus')||e.touches.length!==1||e.target.closest('button')){touch=null;return;}const t=e.touches[0];touch={x:t.clientX,y:t.clientY};};
+  const onEnd=e=>{if(!touch||!section.classList.contains('ah-stage-focus')){touch=null;return;}const t=e.changedTouches[0];const delta=stageSwipe(t.clientX-touch.x,t.clientY-touch.y);touch=null;if(delta)move(delta);};
+  const onCancel=()=>{touch=null;};
+  const onKey=e=>{if(!section.classList.contains('ah-stage-focus')||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}};
+  section.addEventListener('touchstart',onStart,{passive:true});section.addEventListener('touchend',onEnd,{passive:true});section.addEventListener('touchcancel',onCancel,{passive:true});section.addEventListener('keydown',onKey);
+  paint();
+  progressOff?.();const stopProgress=watchProgress(updateProgress);progressOff=stopProgress;
+  const stopAudio=watchCourseAudio(s=>{
+   audioState.hidden=!['downloading','verifying','error'].includes(s.phase);
+   audioState.textContent=s.phase==='downloading'?'Аудио татаж байна · '+(s.total?Math.floor(s.done/s.total*100):0)+'%':s.phase==='verifying'?'Аудио шалгаж байна':s.phase==='error'?'Аудио таталт амжилтгүй · хичээлээс дахин оролдоно уу.':'';
+  });
+  const observer=new MutationObserver(()=>{if(!alive())disposeStageWatch?.();});observer.observe(root,{childList:true});
+  disposeStageWatch=()=>{observer.disconnect();stopProgress();stopAudio();if(progressOff===stopProgress)progressOff=null;section.removeEventListener('touchstart',onStart);section.removeEventListener('touchend',onEnd);section.removeEventListener('touchcancel',onCancel);section.removeEventListener('keydown',onKey);disposeStageWatch=null;};
+  section.scrollTop=0;
+ }
+
  section.append(element('h2','Сургалтын сан'),element('p','Өгөгдөл уншиж байна…','muted'));alphabet();fetchPack().then(d=>{if(!alive())return;if(d){initProgress().then(()=>{if(alive())showCatalog()})}else lock()}).catch(fail);
 }
 window.AhojMainLessonCatalog={render:renderMainStages,homeSnapshot,loadHomeSummary,watchProgress};window.__refreshStages?.();window.__refreshHomeProgress?.();
