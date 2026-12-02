@@ -10,6 +10,8 @@ on:
       - public/cesky-reading-uiux/reader-experience.css
       - public/cesky-reading-uiux/index.html
       - public/cesky-reading-uiux/main-lesson-catalog.mjs
+      - public/cesky-reading-uiux/course-dashboard.mjs
+      - vite.config.ts
       - public/cesky-reading-uiux/forest-home.css
       - 'public/cesky-reading-uiux/*.webp'
       - server.ts

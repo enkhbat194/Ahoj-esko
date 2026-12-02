@@ -2533,7 +2533,7 @@
     }
 
   </style>
-  <link rel="stylesheet" href="./forest-home.css?v=forest7" />
+  <link rel="stylesheet" href="./forest-home.css?v=forest8" />
 </head>
 <body>
   <style>
@@ -4689,7 +4689,7 @@
     // because previous course progress may be stored there.
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").then((registration) => {
+        navigator.serviceWorker.register("/sw.js", {updateViaCache:"none"}).then((registration) => {
           registration.update().catch(() => {});
         }).catch(() => {
           // Unavailable offline mode must not stop reading.
@@ -4698,7 +4698,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=forest6"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=forest8"></script>
   <script type="module" src="./app-auth-gate.mjs?v=sage1"></script>
 </body>
 </html>

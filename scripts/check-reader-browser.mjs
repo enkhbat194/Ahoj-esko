@@ -47,6 +47,14 @@ async function assertHomeLanding(page) {
   });
   for(const key of ["level","practice","nav"])assert.ok(glass[key]>0&&glass[key]<=.32,"Expected transparent "+key+": "+JSON.stringify(glass));
   assert.equal(glass.cta,"rgba(242, 184, 75, 0.88)","Yellow home action must stay unchanged");
+  const release=await page.evaluate(async()=>{
+    const mod=await import('./course-dashboard.mjs?v=forest8');
+    const remote=await (await fetch('/api/app-version',{cache:'no-store'})).json();
+    const eligible={loaded:mod.APP_VERSION,remote:'forest999999',home:true,visible:true,busy:false,attempted:false,progress:'saved'};
+    return {loaded:mod.APP_VERSION,remote:remote.version,allowed:mod.canAutoUpdate(eligible),blockedLesson:!mod.canAutoUpdate({...eligible,home:false}),blockedAttempt:!mod.canAutoUpdate({...eligible,attempted:true}),blockedStorage:!mod.canAutoUpdate({...eligible,progress:'local-error'})};
+  });
+  assert.equal(release.loaded,release.remote,"Client version and server must match");
+  assert.ok(release.allowed&&release.blockedLesson&&release.blockedAttempt&&release.blockedStorage,"Safe update policy failed");
 }
 
 let browser;
@@ -85,6 +93,10 @@ try {
       return Promise.all(names.map(async name=>{const im=new Image();im.src="./"+name+"?v=forest6";await im.decode();return [im.naturalWidth,im.naturalHeight];}));
     });
     assert.deepEqual(images,[[1440,3120],[1440,3120],[1440,3120],[1008,2184]],"Background assets must decode at target dimensions");
+    await pwa.evaluate(()=>window.AhojDashboard.open());
+    await pwa.getByRole('button',{name:'Шинэчлэлт шалгах',exact:true}).waitFor();
+    await pwa.getByRole('button',{name:'Шинэ хувилбар ачаалах',exact:true}).waitFor();
+    await pwa.getByRole('button',{name:'Хаах',exact:true}).click();
     // Old installed icons may keep ?tab=read; authenticated landing remains Home.
     await pwa.goto("http://127.0.0.1:17777/cesky-reading-uiux/index.html?tab=read", { waitUntil: "domcontentloaded" });
     await assertHomeLanding(pwa);

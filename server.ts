@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { createServer } from 'http';
 import express from 'express';
 import path from 'path';
+import { readFileSync } from 'node:fs';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { progressIndex, getProgress, putProgress, validateProgress } from './src/utils/course-progress-store.mjs';
@@ -43,6 +44,9 @@ import {
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
+// Single release marker: the forest stylesheet URL in the application HTML.
+const releaseHtml = readFileSync(path.resolve(process.cwd(),'public','cesky-reading-uiux/index.html'),'utf8');
+const appVersion = releaseHtml.match(/forest-home\.css\?v=(forest\d+)/)?.[1] ?? 'unknown';
 
 // Low-cost model policy: Gemini 4 Hydrogen is excluded from all defaults and fallbacks.
 const PRIMARY_TEXT_MODEL = 'gemini-3.1-flash-lite';
@@ -592,7 +596,7 @@ async function startServer() {
   app.get('/api/app-version', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const commit = process.env.RENDER_GIT_COMMIT ?? '';
-    res.json({ version: 'forest7', commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
+    res.json({ version: appVersion, commit: /^[0-9a-f]{40}$/i.test(commit) ? commit : null });
   });
 
   app.get('/api/health', (_req, res) => {
@@ -1020,7 +1024,7 @@ async function startServer() {
     });
     app.use(express.static(distDir, {
       setHeaders(res, filePath) {
-        if (/\.(?:html|webmanifest)$/.test(filePath) || filePath.endsWith('/sw.js')) {
+        if (/\.(?:html|webmanifest)$/.test(filePath) || filePath.endsWith('/sw.js') || (filePath.includes('/cesky-reading-uiux/') && /\.(?:mjs|js|css)$/.test(filePath))) {
           res.setHeader('Cache-Control', 'no-cache, must-revalidate');
         }
       },
