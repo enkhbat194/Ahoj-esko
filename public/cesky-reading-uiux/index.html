@@ -4533,7 +4533,7 @@
           if(!options.hidden){options.hidden=true;edit.setAttribute("aria-expanded","false");return}
           options.hidden=false;edit.setAttribute("aria-expanded","true");
           options.innerHTML='<div class="sage-home-options"><p>Солих модулиа сонгоно уу. Дөрвөн карт хадгалагдана.</p>'+modules.map(m=>'<label><input type="checkbox" value="'+m.id+'" '+(selected.includes(m.id)?"checked":"")+'>'+escapeHtml(m.name)+'</label>').join("")+'<p id="sageOptionStatus">4 / 4</p></div>';
-          options.onchange=()=>{const picked=[...options.querySelectorAll("input:checked")].map(i=>i.value);const status=options.querySelector("#sageOptionStatus");status.textContent=picked.length+" / 4";if(picked.length>4){const extra=options.querySelectorAll("input:checked");extra[extra.length-1].checked=false;status.textContent="4 / 4 · Эхлээд нэгийг хасна уу";return}if(picked.length===4){selected=selected.filter(id=>picked.includes(id)).concat(picked.filter(id=>!selected.includes(id)));try{localStorage.setItem(key,JSON.stringify(selected))}catch{}paint()}};
+          options.onchange=(event)=>{const picked=[...options.querySelectorAll("input:checked")].map(i=>i.value);const status=options.querySelector("#sageOptionStatus");status.textContent=picked.length+" / 4";if(picked.length>4){event.target.checked=false;status.textContent="4 / 4 · Эхлээд нэгийг хасна уу";return}if(picked.length===4){selected=selected.filter(id=>picked.includes(id)).concat(picked.filter(id=>!selected.includes(id)));try{localStorage.setItem(key,JSON.stringify(selected))}catch{}paint()}};
         };
       }
 
