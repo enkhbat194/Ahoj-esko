@@ -8,7 +8,7 @@
 .app-shell.ahoj-sage-home{
  --forest-text:#f5f7f5;--forest-muted:#e1e9df;--forest-edge:rgba(231,243,230,.32);--forest-gold:#f2b84b;
  background-color:#07130e;
- background-image:linear-gradient(180deg,rgba(5,15,10,.22) 0%,rgba(5,15,10,.05) 24%,rgba(7,19,14,.24) 40%,rgba(7,19,14,.65) 69%,rgba(7,19,14,.92) 100%),url("./forest-home.webp");
+ background-image:linear-gradient(180deg,rgba(5,15,10,.22) 0%,rgba(5,15,10,.05) 24%,rgba(7,19,14,.24) 40%,rgba(7,19,14,.65) 69%,rgba(7,19,14,.92) 100%),url("./forest-home.webp?v=forest4");
  background-position:center,center;
  background-size:cover,cover;
  background-repeat:no-repeat;
@@ -76,13 +76,13 @@
 /* forest2 — owner-approved single-focus stage, one full-screen photo. */
 .app-shell:has(.ah-main-catalog.ah-stage-focus){
  --forest-text:#f5f7f5;--forest-muted:#e1e9df;--forest-edge:rgba(231,243,230,.32);--forest-gold:#f2b84b;
- --stage-image:url("./forest-home.webp");
+ --stage-image:url("./forest-home.webp?v=forest4");
  background-color:#07130e;
  background-image:linear-gradient(180deg,rgba(5,15,10,.30),rgba(5,15,10,.08) 24%,rgba(7,19,14,.04) 48%,rgba(7,19,14,.42) 69%,#07130ef5 100%),var(--stage-image);
  background-position:center;background-size:cover;background-repeat:no-repeat;
  color:var(--forest-text);
 }
-.app-shell:has(.ah-main-catalog.ah-stage-focus[data-scene="bridge"]){--stage-image:url("./forest-bridge.webp")}
+.app-shell:has(.ah-main-catalog.ah-stage-focus[data-scene="bridge"]){--stage-image:url("./forest-bridge.webp?v=forest4")}
 .app-shell:has(.ah-main-catalog.ah-stage-focus) .main-area{background:transparent}
 .app-shell:has(.ah-main-catalog.ah-stage-focus) .topbar{background:transparent;border:0;padding:8px 16px;color:var(--forest-text)}
 .app-shell:has(.ah-main-catalog.ah-stage-focus) #ahoj-home-btn{font:600 28px/1 Georgia,serif;letter-spacing:.6px;text-align:left;text-shadow:0 2px 7px #07130e;padding:4px 0}
