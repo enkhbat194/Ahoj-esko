@@ -15,13 +15,14 @@ export async function mountCourseAuth(section,onSuccess,legacy){
  const sep=el('p','эсвэл','muted');sep.style.textAlign='center';
  const form=el('form');form.style.cssText='display:grid;gap:8px';const heading=el('h2','Нэвтрэх');heading.style.fontSize='20px';const mail=el('input');mail.type='email';mail.autocomplete='email';mail.placeholder='И-мэйл хаяг';mail.setAttribute('aria-label','И-мэйл хаяг');mail.required=true;mail.style.margin='0';const pw=el('input');pw.type='password';pw.autocomplete='current-password';pw.placeholder='Нууц үг';pw.setAttribute('aria-label','Нууц үг');pw.required=true;pw.style.margin='0';const submit=btn('Нэвтрэх','primary full');submit.type='submit';const toggle=btn('Шинээр бүртгүүлэх','full');const reset=btn('Нууц үгээ мартсан?','full');reset.style.cssText='border:0;background:transparent;box-shadow:none;min-height:38px;font-size:13px';const verify=btn('Баталгаажуулах и-мэйл дахин илгээх','full');verify.hidden=true;
  const status=el('p','Нэвтрэх систем ачаалж байна…','muted');status.setAttribute('role','status');status.style.overflowWrap='anywhere';
- form.append(heading,mail,pw,submit,reset);card.append(brand,subtitle,google,sep,form,toggle,verify,status);section.append(card);
+ form.append(heading,mail,pw,submit,reset);section.append(card);
+ let revealLogin=()=>{};
 
  if(section.id==='ahoj-auth-gate'){
   section.classList.add('sage-entry');brand.classList.add('sage-login-brand');
   const scene=el('div','','sage-login-scene');scene.setAttribute('aria-hidden','true');
   const back=btn('‹ Буцах','sage-back');
-  card.prepend(back,scene);card.replaceChildren(back,scene,brand,subtitle,form,sep,google,toggle,verify,status);
+  card.append(back,scene,brand,subtitle,form,sep,google,toggle,verify,status);
   const welcome=el('div','','sage-welcome');
   const mark=el('div','AHOJ','sage-wordmark');
   const sub=el('p','Чех хэлний сургалтын апп','muted');
@@ -31,15 +32,15 @@ export async function mountCourseAuth(section,onSuccess,legacy){
   const features=el('div','','sage-features');for(const label of ['Ярих дасгал','Сонсгол хөгжүүлэх','Унших, ойлгох','Бодит амьдралын хэллэг'])features.append(el('span',label));
   const start=btn('Эхлэх →','primary'),signin=btn('Бүртгэлтэй юу? Нэвтрэх');
   const showLogin=()=>{welcome.hidden=true;card.hidden=false;heading.focus?.()};
-  start.onclick=showLogin;signin.onclick=showLogin;
+  revealLogin=showLogin;start.onclick=showLogin;signin.onclick=showLogin;
   back.onclick=()=>{card.hidden=true;welcome.hidden=false;start.focus()};
   welcome.append(mark,sub,title,desc,art,features,start,signin);section.prepend(welcome);card.hidden=true;
- }
+ }else{card.append(brand,subtitle,google,sep,form,toggle,verify,status)}
 
  const controls=[google,submit,toggle,reset,verify];const busy=v=>controls.forEach(x=>x.disabled=v);busy(true);
  let register=false,active;const done=async user=>{active=user;await enter(user);if(section.isConnected)await onSuccess()};
  const run=async fn=>{busy(true);status.textContent='Шалгаж байна…';try{await fn()}catch(e){status.textContent=message(e);verify.hidden=e?.code!=='EMAIL_UNVERIFIED'}finally{busy(false)}};
- let state;try{state=await client()}catch(e){status.textContent=message(e);return}
+ let state;try{state=await client();if(!state)throw Error('AUTH_UNAVAILABLE')}catch(e){revealLogin();status.textContent=message(e);return}
  if(!section.isConnected)return;const {auth,api}=state;
  toggle.onclick=()=>{register=!register;heading.textContent=register?'Бүртгүүлэх':'Нэвтрэх';submit.textContent=heading.textContent;toggle.textContent=register?'Бүртгэлтэй — нэвтрэх':'Шинээр бүртгүүлэх';pw.autocomplete=register?'new-password':'current-password';pw.minLength=register?6:0;reset.hidden=register;status.textContent='';verify.hidden=true};
  google.onclick=()=>run(async()=>{const provider=new api.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});const result=await api.signInWithPopup(auth,provider);await done(result.user)});
@@ -47,6 +48,6 @@ export async function mountCourseAuth(section,onSuccess,legacy){
  reset.onclick=()=>{if(!mail.reportValidity())return;run(async()=>{try{await api.sendPasswordResetEmail(auth,mail.value.trim())}catch(e){if(e.code!=='auth/user-not-found')throw e}status.textContent='Бүртгэлтэй хаяг бол нууц үг сэргээх и-мэйл очно.'})};
  verify.onclick=()=>run(async()=>{const u=active||auth.currentUser;if(!u)throw Error('No user');await u.reload();if(u.emailVerified){await done(u);return}await api.sendEmailVerification(u);status.textContent='Баталгаажуулах и-мэйл илгээлээ.';verify.hidden=false});
  busy(false);status.textContent='';
- if(auth.currentUser){mail.value=auth.currentUser.email||'';await run(()=>done(auth.currentUser))}
+ if(auth.currentUser){revealLogin();mail.value=auth.currentUser.email||'';await run(()=>done(auth.currentUser))}
 }
 export async function logoutCourse(){const state=await client();if(state)await state.api.signOut(state.auth);await request('logout');location.reload()}
