@@ -4,7 +4,7 @@ import {inspectLessonPack} from './lesson-data-adapter.mjs?v=mic2';
 import {mountPrivateLesson} from './private-lesson-ui.mjs?v=coach2';
 import {ensureCourseAudio,watchCourseAudio} from './lesson-audio-store.mjs?v=2';
 import {groupAlphabet} from './course-dashboard.mjs?v=forest1';
-let progressOff=null,pack=null, runner=null, pending=null, level='A0', moduleId=null, lessonByModule=new Map();
+let progressOff=null,pack=null, runner=null, pending=null, progressPending=null, level='A0', moduleId=null, lessonByModule=new Map();
 const levels=['A0','A1','A2','B1','B2'];
 const element=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node};
 const button=(label,fn,cls='')=>{const b=element('button',label,cls);b.type='button';b.addEventListener('click',fn);return b};
@@ -17,22 +17,34 @@ async function fetchPack(prepareAudio=true){
  if(pack&&prepareAudio&&!audioRequested){audioRequested=true;ensureCourseAudio(audioIndex).catch(()=>{audioRequested=false})}
  return pack;
 }
-// Progress is completed exercise steps, not proficiency or mastery.
+// Learning placement is independent of the level being browsed.
+const lessonsFor=m=>m.id==='A0-M01'?groupAlphabet(pack):pack.lessons.filter(l=>l.id.startsWith(m.id+'-'));
+function lessonsForLevel(l){return pack.modules.filter(m=>m.level===l).flatMap(lessonsFor);}
+export function selectLearningLevel(groups,readProgress,phase){
+ const known=['saved','local','local-error'].includes(phase);
+ const nonempty=groups.filter(g=>g.lessons.length>0);
+ if(!nonempty.length)return null;
+ if(!known)return nonempty[0].level;
+ return (nonempty.find(g=>{const s=stageOverview(g.lessons,readProgress,phase);return s.total>0&&s.done<s.total;})||nonempty[nonempty.length-1]).level;
+}
+function learningLevel(){if(!pack)return 'A0';return selectLearningLevel(levels.map(l=>({level:l,lessons:lessonsForLevel(l)})),progressFor,progressPhase())||'A0';}
+function ensureProgress(){
+ if(progressPending)return progressPending;
+ if(['saved','local','local-error'].includes(progressPhase()))return Promise.resolve();
+ const task=initProgress();progressPending=task;task.finally(()=>{if(progressPending===task)progressPending=null;});return task;
+}
 export function homeSnapshot(){
  if(!pack)return null;
- const active=pack.modules.filter(m=>m.level===level).flatMap(m=>m.id==='A0-M01'?groupAlphabet(pack):pack.lessons.filter(l=>l.id.startsWith(m.id+'-')));
- const total=active.reduce((n,l)=>n+l.exercises.length,0);
- const known=['saved','local','local-error'].includes(progressPhase())&&total>0;
- const done=known?active.reduce((n,l)=>{const r=progressFor(l.id);return n+(r?.total===l.exercises.length&&Array.isArray(r.events)?Math.min(r.events.length,l.exercises.length):0)},0):null;
- return {level,total,done,percent:known?Math.floor(done/total*100):null};
+ const activeLevel=learningLevel();
+ const s=stageOverview(lessonsForLevel(activeLevel),progressFor,progressPhase());
+ return {level:activeLevel,total:s.total,done:s.done,percent:s.percent};
 }
 async function loadHomeSummary(isCurrent=()=>true){
  const data=await fetchPack(false);
  if(!data||!isCurrent())return null;
- if(['idle','unavailable'].includes(progressPhase()))await initProgress();
+ await ensureProgress();
  return isCurrent()?homeSnapshot():null;
 }
-
 /** Report recorded steps, not mastery; do not invent progress when account data is unavailable. */
 export function stageOverview(lessons,readProgress,phase){
  const known=['saved','local','local-error'].includes(phase);
@@ -59,14 +71,15 @@ function addStyles(){if(document.getElementById('ahoj-main-catalog-style'))retur
 export function renderMainStages(root){
  addStyles();const section=element('section','','ah-main-catalog');root.replaceChildren(section);
  const alive=()=>section.isConnected;
+ let viewKind='levels';
  function alphabet(){/* Alphabet is part of the authenticated course catalog. */}
  function legacyLock(){if(!alive())return;section.replaceChildren(element('h2','AHOJ · Хичээлүүд'),element('p','Шинэ сургалтын сан · хувийн туршилт','muted'));alphabet();const card=element('div','','catalog-card');card.append(element('h2','Хичээл нээх'),element('p','Эзэмшигчийн түлхүүрийг нэг удаа оруулна. JSON файл сонгох шаардлагагүй.','muted'));const form=element('form');const input=element('input');input.type='password';input.autocomplete='current-password';input.placeholder='Нэвтрэх түлхүүр';input.setAttribute('aria-label','Нэвтрэх түлхүүр');input.required=true;const submit=element('button','Нээх','primary full');submit.type='submit';const status=element('p','','warning');status.setAttribute('role','status');form.append(input,submit,status);card.append(form);section.append(card);form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;status.textContent='Нээж байна…';try{const r=await fetch('/api/private-lessons/unlock',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:input.value})});if(!r.ok)throw Error(r.status===401?'Түлхүүр тохирохгүй байна.':'Серверийн сургалтын сан бэлэн биш.');input.value='';const data=await fetchPack();if(!data)throw Error('Нэвтрэх эрх баталгаажаагүй.');if(alive())showCatalog()}catch(err){status.textContent=err.message}finally{submit.disabled=false}})}
- function lock(){if(!alive())return;mountCourseAuth(section,async()=>{const data=await fetchPack();if(!data)throw Error('Нэвтрэх эрх баталгаажаагүй.');await initProgress();if(alive())showCatalog()},legacyLock).catch(fail)}
+ function lock(){if(!alive())return;mountCourseAuth(section,async()=>{const data=await fetchPack();if(!data)throw Error('Нэвтрэх эрх баталгаажаагүй.');await ensureProgress();if(alive())showCatalog()},legacyLock).catch(fail)}
  function fail(err){if(!alive())return;section.replaceChildren(element('h2','Сургалтын сан'),element('p',err.message,'warning'));alphabet();section.append(button('Дахин шалгах',()=>renderMainStages(root),'primary full'))}
  function openLesson(l){if(!runner)runner=mountPrivateLesson(document.body,{showLaunch:false,progress:{get:progressFor,save:saveProgress}});runner.open(pack,l.id)}
  function showLessons(m,ls){
-  if(!alive()||!ls.length)return;section.classList.remove('ah-stage-focus');delete section.dataset.scene;section.replaceChildren();
-  const head=element('div','','lesson-head');const back=button('‹  Сэдвүүд',showCatalog,'back');head.append(back,element('p',level+' · '+m.title_cs,'muted'),element('h2',m.title_mn));section.append(head);
+  if(!alive()||!ls.length)return;viewKind='lessons';section.classList.remove('ah-stage-focus');delete section.dataset.scene;section.replaceChildren();
+  const head=element('div','','lesson-head');const back=button('‹  Сэдвүүд',()=>showCatalog('topics'),'back');head.append(back,element('p',level+' · '+m.title_cs,'muted'),element('h2',m.title_mn));section.append(head);
   if(m.id==='A0-M01')head.append(button('Авиа · Сонсох сан',()=>window.AhojPhonetics?.open(),'back'));
   const track=element('div','','track lesson-track');track.setAttribute('aria-label','Хичээл сонгох');
   let i=Math.max(0,ls.findIndex(l=>l.id===lessonByModule.get(m.id)));
@@ -84,26 +97,30 @@ export function renderMainStages(root){
  function symbol(m){const icons={letter:'<path d="M3 18 9 5l6 13M5 14h8m4-4c5-3 6 2 6 4v4m0-5c-5-2-8 4-4 5 2 1 4-1 4-3"/>',chat:'<path d="M20 11a8 8 0 0 1-8 8H5l1.5-4A8 8 0 1 1 20 11Z"/><path d="M8 10h8m-8 4h5"/>',number:'<path d="M9 3 6 21m12-18-3 18M4 9h17M3 15h17"/>',people:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-3a6 6 0 0 1 12 0v3m1-6a5 5 0 0 1 6 5v1"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10m-9 11v-7h4v7"/>',food:'<path d="M5 3v6a3 3 0 0 0 6 0V3M8 3v18m10-18c-3 3-4 7-4 10h4m0-10v18"/>',travel:'<rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 13h16M8 19l-2 2m10-2 2 2M8 7h8"/>',work:'<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M9 7V4h6v3M3 13h18m-11 0v2h4v-2"/>',health:'<path d="M12 21 4 13C-1 7 7 1 12 7c5-6 13 0 8 6Z"/><path d="M8 12h3l1-3 2 6 1-3h3"/>',nature:'<path d="M19 4C6 2 3 9 7 15c4 7 14 1 12-11Z"/><path d="m5 21 9-10"/>',book:'<path d="M12 6C8 3 5 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-2-1-5-1-9 2v15"/>',shape:'<rect x="3" y="3" width="8" height="8" rx="2"/><circle cx="17" cy="7" r="4"/><path d="m3 21 5-8 5 8Zm13-7h5v7h-5z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',shop:'<path d="M4 8h16l1 13H3L4 8Zm4 0V6a4 4 0 0 1 8 0v2"/>',document:'<path d="M5 3h9l5 5v13H5zM14 3v5h5M8 12h8m-8 4h6"/>',culture:'<path d="M4 17h16M3 9l9-6 9 6H3Zm3 2v6m6-6v6m6-6v6M3 21h18"/>'};const t=m.title_cs.toLowerCase();const kind=/abeceda/.test(t)?'letter':/pozdrav|kontakt|komunikac|diskus|seznam/.test(t)?'chat':/čísla/.test(t)?'number':/rodin|vztah|lidé|osobní/.test(t)?'people':/bydlení|dům/.test(t)?'home':/jídlo|stravov/.test(t)?'food':/cestov|doprav/.test(t)?'travel':/práce|profes/.test(t)?'work':/zdrav|tělo|pojišt|kriz/.test(t)?'health':/přírod|počas|země|zvíř/.test(t)?'nature':/škol|vzděl|četb|češtin/.test(t)?'book':/barvy/.test(t)?'shape':/čas|režim/.test(t)?'clock':/naku|obchod|obleč|finance/.test(t)?'shop':/úřad|úřední|životopis/.test(t)?'document':'culture';const art=element('div','','emblem');art.setAttribute('aria-hidden','true');art.innerHTML='<svg viewBox="0 0 24 24">'+icons[kind]+'</svg>';return art}
 
  let disposeStageWatch=null;
- function showCatalog(){
+ function showCatalog(kind='levels',initialLevel=null){
   if(!alive())return;
   disposeStageWatch?.();
   section.replaceChildren();
   section.classList.add('ah-stage-focus');
-  const modules=pack.modules.slice();
-  const lessonsFor=m=>m.id==='A0-M01'?groupAlphabet(pack):pack.lessons.filter(l=>l.id.startsWith(m.id+'-'));
+  viewKind=kind;
+  const isLevel=kind==='levels';
+  const groups=levels.map((l,j)=>({id:l,level:l,title_mn:['Суурь бэлтгэл','Анхан шат','Өдөр тутмын харилцаа','Бие даан харилцах','Ахисан түвшин'][j],title_cs:l+' · '+['Суурь','Анхан','Дунд шатны суурь','Дунд шат','Ахисан дунд шат'][j]})).filter(g=>pack.modules.some(m=>m.level===g.level));
+  const modules=isLevel?groups:pack.modules.filter(m=>m.level===level);
+  const itemLessons=m=>isLevel?lessonsForLevel(m.level):lessonsFor(m);
   if(!modules.length){section.append(element('p','Сэдэв олдсонгүй.','warning'));return;}
-  let i=modules.findIndex(m=>m.id===moduleId);
+  let i=modules.findIndex(m=>m.id===(isLevel?(initialLevel||learningLevel()):moduleId));
   if(i<0){
-   i=modules.findIndex(m=>{const ls=lessonsFor(m);const summary=stageOverview(ls,progressFor,progressPhase());return summary.finished!==ls.length;});
+   i=modules.findIndex(m=>{const ls=itemLessons(m);const summary=stageOverview(ls,progressFor,progressPhase());return summary.finished!==ls.length;});
    if(i<0)i=modules.length-1;
   }
   const head=element('header','','stage-focus-head');
-  head.append(element('h1','Үе давах'),element('p','Чех хэлийг шат дараатай сур.','stage-subtitle'));
+  if(!isLevel)head.append(button('‹ Түвшнүүд',()=>showCatalog('levels',level),'stage-back'));
+  head.append(element('h1',isLevel?'Үе давах':'Сэдэв сонгох'),element('p',isLevel?'Чех хэлийг шат дараатай сур.':level+' · Сургалтын сэдвүүд','stage-subtitle'));
   const open=element('div','','stage-open-space');
   open.setAttribute('aria-hidden','true');
   const nav=element('div','','stage-focus-nav');
-  const prev=button('‹',()=>move(-1));prev.setAttribute('aria-label','Өмнөх үе');
-  const next=button('›',()=>move(1));next.setAttribute('aria-label','Дараагийн үе');
+  const prev=button('‹',()=>move(-1));prev.setAttribute('aria-label',isLevel?'Өмнөх түвшин':'Өмнөх сэдэв');
+  const next=button('›',()=>move(1));next.setAttribute('aria-label',isLevel?'Дараагийн түвшин':'Дараагийн сэдэв');
   const counter=element('span','','stage-counter');counter.setAttribute('aria-live','polite');
   nav.append(prev,counter,next);
   const card=element('article','','stage-focus-card');
@@ -111,16 +128,17 @@ export function renderMainStages(root){
   const meter=element('div','','stage-meter'),pct=element('strong','—'),bar=element('div','','stage-meter-track'),fill=element('span'),completed=element('span','','stage-completed');
   bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','Бүртгэгдсэн дасгалын явц');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.append(fill);
   meter.append(pct,bar,completed);
-  const startBtn=button('Хичээлүүдийг харах',()=>{const m=modules[i];showLessons(m,lessonsFor(m));},'primary stage-start');
+  const startBtn=button(isLevel?'Сэдвүүдийг харах':'Хичээлүүдийг харах',()=>{const m=modules[i];if(isLevel){if(level!==m.level)moduleId=null;level=m.level;showCatalog('topics');}else showLessons(m,itemLessons(m));},'primary stage-start');
   const audioState=element('p','','stage-status');audioState.hidden=true;audioState.setAttribute('role','status');
   const progressStatus=element('p','','stage-status');progressStatus.hidden=true;progressStatus.setAttribute('role','status');
   card.append(eyebrow,title,subtitle,meter,startBtn,audioState,progressStatus);
   section.append(head,open,nav,card);
   function updateProgress(){
    if(!alive())return;
-   const m=modules[i],ls=lessonsFor(m),summary=stageOverview(ls,progressFor,progressPhase());
+   const m=modules[i],ls=itemLessons(m),summary=stageOverview(ls,progressFor,progressPhase());
    pct.textContent=summary.percent===null?'—':summary.percent+'%';
-   completed.textContent=(summary.finished===null?'—':summary.finished)+' / '+ls.length+(m.id==='A0-M01'?' багц':' хичээл');
+   if(isLevel){const topics=pack.modules.filter(t=>t.level===m.level);const known=summary.finished!==null;const finished=known?topics.filter(t=>{const items=lessonsFor(t);return items.length>0&&stageOverview(items,progressFor,progressPhase()).finished===items.length;}).length:null;completed.textContent=(finished===null?'—':finished)+' / '+topics.length+' сэдэв';}
+   else completed.textContent=(summary.finished===null?'—':summary.finished)+' / '+ls.length+(m.id==='A0-M01'?' багц':' хичээл');
    fill.style.width=(summary.percent??0)+'%';
    if(summary.percent===null){bar.removeAttribute('aria-valuenow');bar.setAttribute('aria-valuetext','Ахиц уншигдаагүй');}
    else{bar.setAttribute('aria-valuenow',String(summary.percent));bar.removeAttribute('aria-valuetext');}
@@ -133,13 +151,13 @@ export function renderMainStages(root){
    }
   }
   function paint(){
-   const m=modules[i];moduleId=m.id;level=m.level;
-   section.dataset.scene=i%2===0?'forest':'bridge';
+   const m=modules[i];if(!isLevel){moduleId=m.id;level=m.level;}
+   section.dataset.scene=(isLevel?levels.indexOf(m.level):i)%2===0?'forest':'bridge';
    counter.textContent=(i+1)+' / '+modules.length;
-   eyebrow.textContent=(i+1)+'-р үе';
+   eyebrow.textContent=(i+1)+(isLevel?'-р үе':'-р сэдэв');
    title.textContent=m.title_mn;subtitle.textContent=m.title_cs;
    prev.disabled=i===0;next.disabled=i===modules.length-1;
-   startBtn.disabled=lessonsFor(m).length===0;
+   startBtn.disabled=itemLessons(m).length===0;
    updateProgress();
   }
   function move(delta){const target=Math.max(0,Math.min(modules.length-1,i+delta));if(target!==i){i=target;paint();}}
@@ -160,6 +178,13 @@ export function renderMainStages(root){
   section.scrollTop=0;
  }
 
- section.append(element('h2','Сургалтын сан'),element('p','Өгөгдөл уншиж байна…','muted'));alphabet();fetchPack().then(d=>{if(!alive())return;if(d){initProgress().then(()=>{if(alive())showCatalog()})}else lock()}).catch(fail);
+ // Keep the same forest layout during genuine first-load; cached navigation renders immediately.
+ function startAudio(){setTimeout(()=>{if(alive())void fetchPack(true).catch(()=>{});},0);}
+ if(pack){showCatalog();void ensureProgress();startAudio();return;}
+ section.classList.add('ah-stage-focus');section.dataset.scene='forest';
+ const loadingHead=element('header','','stage-focus-head');loadingHead.append(element('h1','Үе давах'),element('p','Чех хэлийг шат дараатай сур.','stage-subtitle'));
+ const loadingCard=element('article','','stage-focus-card');const loading=element('p','Сургалтын мэдээлэл бэлтгэж байна…','stage-status');loading.setAttribute('role','status');loadingCard.append(loading);
+ section.append(loadingHead,element('div','','stage-open-space'),loadingCard);
+ fetchPack(false).then(d=>{if(!alive())return;if(d){showCatalog();void ensureProgress();startAudio()}else{section.classList.remove('ah-stage-focus');lock()}}).catch(err=>{section.classList.remove('ah-stage-focus');fail(err);});
 }
 window.AhojMainLessonCatalog={render:renderMainStages,homeSnapshot,loadHomeSummary,watchProgress};window.__refreshStages?.();window.__refreshHomeProgress?.();
