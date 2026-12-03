@@ -1,0 +1,39 @@
+name: AHOJ target aware Vosk vs Redux
+on:
+  push:
+    branches: ['qa/target-aware-vosk-redux-20261204']
+    paths:
+      - '.github/workflows/target-aware-vosk-redux.yml'
+      - 'scripts/benchmark-target-aware.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [vosk-free, vosk-context, redux-free, redux-context]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '4'
+      HF_HUB_DISABLE_XET: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+      - run: python -m pip install numpy huggingface-hub pyarrow
+      - if: startsWith(matrix.mode, 'vosk')
+        run: python -m pip install vosk==0.3.45
+      - if: startsWith(matrix.mode, 'redux')
+        run: python -m pip install sherpa-onnx tokenizers
+      - run: python scripts/benchmark-target-aware.py --mode ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: target-${{ matrix.mode }}-report
+          path: target-${{ matrix.mode }}-report.json
+          if-no-files-found: warn
