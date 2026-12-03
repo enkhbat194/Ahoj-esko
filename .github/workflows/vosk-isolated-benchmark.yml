@@ -1,0 +1,32 @@
+name: AHOJ Vosk isolated benchmark
+on:
+  push:
+    branches: ['qa/vosk-benchmark-20261204']
+    paths:
+      - '.github/workflows/vosk-isolated-benchmark.yml'
+      - 'scripts/benchmark-vosk-only.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --include=dev --no-audit --no-fund
+      - run: python3 scripts/prepare-vosk-assets.py
+      - run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+          sudo apt-get install -y -qq espeak-ng ffmpeg
+      - run: node scripts/benchmark-vosk-only.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vosk-benchmark-report
+          path: vosk-benchmark-report.json
+          if-no-files-found: warn
