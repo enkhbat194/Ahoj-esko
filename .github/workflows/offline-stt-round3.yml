@@ -1,0 +1,42 @@
+name: AHOJ offline STT round 3
+on:
+  push:
+    branches: ['qa/offline-stt-round3-20261204']
+    paths:
+      - '.github/workflows/offline-stt-round3.yml'
+      - 'scripts/benchmark-offline-round3.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [parakeet-v3, wav2vec2-cs, parakeet-redux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      HF_HUB_DISABLE_XET: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+      - run: python -m pip install numpy huggingface-hub pyarrow
+      - if: matrix.engine != 'wav2vec2-cs'
+        run: python -m pip install sherpa-onnx
+      - if: matrix.engine == 'wav2vec2-cs'
+        run: |
+          python -m pip install 'torch==2.8.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'transformers==4.56.2'
+      - run: python scripts/benchmark-offline-round3.py --engine ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-${{ matrix.engine }}-report
+          path: offline-${{ matrix.engine }}-report.json
+          if-no-files-found: warn
