@@ -1,0 +1,30 @@
+name: AHOJ Vosk minimal pairs
+on:
+  push:
+    branches: ['qa/vosk-minimal-pairs-20261205']
+    paths:
+      - '.github/workflows/vosk-minimal-pairs.yml'
+      - 'scripts/check-vosk-minimal-pairs.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  minimal-pairs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      HF_HUB_DISABLE_XET: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+      - run: python -m pip install numpy huggingface-hub vosk==0.3.45
+      - run: python scripts/check-vosk-minimal-pairs.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vosk-minimal-pairs-report
+          path: vosk-minimal-pairs-report.json
+          if-no-files-found: warn
