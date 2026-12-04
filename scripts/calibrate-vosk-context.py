@@ -136,7 +136,7 @@ for n in (8,24,64):
         if not supported(t):continue
         hard=nearest(t,pool,1)
         if kind=='word' and pairs.get(t) and supported(pairs[t]):hard=[pairs[t]]
-        other=rng.choice([s for s in pool if s!=t])
+        other=random.Random(x['id']).choice([s for s in pool if s!=t])
         trials=[('positive',t,a),('hard_negative',hard[0],a),('random_negative',other,a)] if hard else [('positive',t,a),('random_negative',other,a)]
         if kind=='sentence':
             ws=t.split()
@@ -178,6 +178,8 @@ if best:
 summary=dict(coverage=coverage,counts=dict(Counter(x['source']+'/'+x['kind'] for x in items)),groups=dict(Counter(g[0] for g in groups)),
     configs=configs,best=best,breakdown=breakdown,recognitions=len(rows),
     status='candidate_only' if best else 'no_configuration_meets_tuning_FAR')
+summary['human_holdout_valid']=bool(best and all(breakdown.get('human/'+k+'/holdout',{}).get('pos',0)>=20 for k in ('word','sentence')))
+summary['meets_holdout_gate']=bool(best and summary['human_holdout_valid'] and all((breakdown['human/'+k+'/holdout']['tar'] or 0)>=.95 and (breakdown['human/'+k+'/holdout']['far'] or 0)<=.02 for k in ('word','sentence')) and best['holdout']['far']<=.02)
 Path('vosk-calibration-report.json').write_text(json.dumps({'summary':summary,'rows':rows},ensure_ascii=False,indent=2))
 print('CALIBRATION_SUMMARY '+json.dumps(summary,ensure_ascii=False),flush=True)
 if os.environ.get('GITHUB_STEP_SUMMARY'):
