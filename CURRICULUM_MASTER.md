@@ -22,3 +22,6 @@ C01 greet/leave appropriately; C02 self-introduction with own name; C03 exchange
 These are reference inputs, not proof of item-by-item review. Research01–05 artifacts were produced outside main; their byte-level integration is pending. PR32 top100 has no measured ranks; Research02 had 20 observed rank entries with 13 matching its separate candidate list. Reconcile IDs and evidence before publishing. Preserve sources and licenses; independently author examples.
 ## Scale gate
 Complete one small speaking pilot with linguistically checked CZ/MN, approved playable audio, actual UI/device evidence, independent response and delayed recall evidence. If unavailable mark pending. No bulk content, no fixed target count, no false release approval.
+
+## 2026-12-05 — Owner-fixed core sequence
+420 regular lessons use exactly nine screens: E06 x4 (review/first bootstrap, three focused models), E10, E14, E15, E19, E23. Six screen types are mandatory for regular lessons. The 70 review-variant lessons retain prior material rather than inventing new words. Alphabet/phonology remains separate. Preserve source text and IDs; guided dialogue is model practice, not verified independent semantic mastery. This presentation does not approve unreviewed content or audio.

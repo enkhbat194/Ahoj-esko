@@ -1,7 +1,8 @@
 import {initProgress,progressFor,saveProgress,watchProgress,clearProgressSession,flushProgress,progressPhase} from './course-progress.mjs?v=coach1';
 import {mountCourseAuth,logoutCourse} from './course-auth.mjs?v=sage1';
-import {inspectLessonPack} from './lesson-data-adapter.mjs?v=mic2';
-import {mountPrivateLesson} from './private-lesson-ui.mjs?v=coach2';
+import {inspectLessonPack,auditNineStepLessons} from './lesson-data-adapter.mjs?v=forest13';
+import {renderLessonCards} from './lesson-cards.mjs?v=forest13';
+import {mountPrivateLesson} from './private-lesson-ui.mjs?v=forest13';
 import {ensureCourseAudio,watchCourseAudio} from './lesson-audio-store.mjs?v=2';
 import {groupAlphabet} from './course-dashboard.mjs?v=forest12';
 let progressOff=null,pack=null, runner=null, pending=null, progressPending=null, level='A0', moduleId=null, lessonByModule=new Map();
@@ -186,4 +187,4 @@ export function renderMainStages(root){
  section.append(loadingHead,element('div','','stage-open-space'),loadingCard);
  fetchPack(false).then(d=>{if(!alive())return;if(d){showCatalog();void ensureProgress();startAudio()}else{section.classList.remove('ah-stage-focus');lock()}}).catch(err=>{section.classList.remove('ah-stage-focus');fail(err);});
 }
-window.AhojMainLessonCatalog={render:renderMainStages,homeSnapshot,loadHomeSummary,watchProgress};window.__refreshStages?.();window.__refreshHomeProgress?.();
+window.AhojMainLessonCatalog={render:renderMainStages,renderCards:renderLessonCards,auditNine:()=>pack?auditNineStepLessons(pack):null,homeSnapshot,loadHomeSummary,watchProgress};window.__refreshLessonCards?.();window.__refreshStages?.();window.__refreshHomeProgress?.();

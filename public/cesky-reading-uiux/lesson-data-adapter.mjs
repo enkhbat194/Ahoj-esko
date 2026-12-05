@@ -37,13 +37,38 @@ export function inspectLessonPack(pack) {
   }
   return {issues,counts:{lessons:lessons.size,core,alphabet,exercises:exercises.size,recall,audio:audio.size},lessons,audio,releaseReady:false};
 }
+
+export function prepareNineSteps(exercises){
+ const steps=exercises.map(e=>({...e,screen:SCREENS[e.exercise_id]})),focus=steps.slice(1,4);
+ const pairs=[...focus.map(e=>({cs:e.term_cs,mn:e.term_mn})),...focus.map(e=>({cs:e.cs,mn:e.mn}))];
+ const complete=pairs.length===6&&pairs.every(p=>typeof p.cs==='string'&&p.cs.trim()&&typeof p.mn==='string'&&p.mn.trim())&&new Set(pairs.map(p=>p.cs)).size===6&&new Set(pairs.map(p=>p.mn)).size===6;
+ if(complete){
+  const e=steps[4],left=[2,5,0,4,1,3].map(i=>pairs[i].cs),right=[4,1,3,0,5,2].map(i=>pairs[i].mn);
+  steps[4]={...e,left,right,answer:pairs,subtasks:[{id:e.subtasks?.[0]?.id||e.id,left,right,answer:pairs}]};
+  const r=steps[8],words=focus.slice(0,2).map((f,i)=>({id:r.id+'-WORD'+(i+1),prompt_mn:f.term_mn,expected_cs:f.term_cs,audio_ids:f.word_audio_id?[f.word_audio_id]:[],display_policy:'MN_ONLY_CS_ON_REQUEST'}));
+  if(r.subtasks?.length===3)steps[8]={...r,subtasks:[...words,...r.subtasks]};
+ }
+ return steps;
+}
+export function auditNineStepLessons(pack){
+ const report={core:0,dialogue:0,questionAudio:0,missingDialogue:[],sixPair:0,fiveRecall:0,reviewOnly:0};
+ const audio=new Map((pack.audio_queue||[]).map(a=>[a.id,a]));
+ for(const l of pack.lessons||[]){
+  if(l.alphabet?.length)continue;report.core++;
+  const e=l.exercises?.[7];
+  if(e?.exercise_id==='E19'&&[e.scenario_mn,e.question_cs,e.expected_cs||e.answer_cs].every(v=>typeof v==='string'&&v.trim())){report.dialogue++;if(e.audio_ids?.some(id=>audio.get(id)?.text_cs===e.question_cs))report.questionAudio++}else report.missingDialogue.push(l.id);
+  if(l.exercises?.length===9&&l.exercises.every((v,i)=>v.exercise_id===CORE[i])){const s=prepareNineSteps(l.exercises);if(s[4].subtasks?.length===1&&s[4].subtasks[0].answer?.length===6)report.sixPair++;else report.reviewOnly++;if(s[8].subtasks?.length===5)report.fiveRecall++}
+ }
+ return report;
+}
+
 // Existing alphabet route stays separate. No learner mastery is written here.
 export function selectDraftLesson(index,id) {
   if(index.issues.length) throw new Error('Invalid lesson pack');
   const lesson=index.lessons.get(id);
   if(!lesson) throw new Error('Unknown lesson ID');
   if(lesson.alphabet?.length) return {kind:'existing-alphabet-route',id};
-  return {kind:'private-draft',id,objective_mn:lesson.objective_mn,steps:lesson.exercises.map(e=>({...e,screen:SCREENS[e.exercise_id]}))};
+  return {kind:'private-draft',id,objective_mn:lesson.objective_mn,steps:prepareNineSteps(lesson.exercises)};
 }
 // Objective checks only. Speech requires a separate verified assessment service.
 export function evaluateObjective(exercise,response) {

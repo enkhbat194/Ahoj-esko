@@ -319,6 +319,27 @@ try {
     await page.close();
   }
 
+  // Nine-step core runner: real DOM navigation with synthetic course content, not acoustic QA.
+  for(const size of [{width:320,height:568},{width:390,height:844},{width:430,height:932}]){
+    const p=await browser.newPage({viewport:size});const errors=[];p.on('pageerror',e=>errors.push(e.message));await mockSession(p);await p.goto(url,{waitUntil:'domcontentloaded'});await assertHomeLanding(p);
+    await p.evaluate(async()=>{const id='A0-QA-NINE-L01',bs=(i,exercise_id,v={})=>({id:id+'-S'+i,lesson_id:id,step:i,exercise_id,prompt_mn:'QA дасгал',...v});
+const sentences=[{cs:'Ahoj, Evo!',mn:'Сайн уу, Эва!',term_cs:'ahoj',term_mn:'сайн уу'},{cs:'Čau, Petře!',mn:'Сайн уу, Петр!',term_cs:'čau',term_mn:'мэнд'},{cs:'Tak nashle!',mn:'За баяртай!',term_cs:'nashle',term_mn:'баяртай'}],pairs=sentences.map(({cs,mn})=>({cs,mn}));
+const steps=[bs(1,'E06',{cs:'Ahoj!',mn:'Сайн уу!',expected_cs:'Ahoj!'}),...sentences.map((v,i)=>bs(i+2,'E06',{...v,expected_cs:v.cs})),bs(5,'E10',{answer_mode:'match',left:pairs.map(v=>v.cs),right:pairs.map(v=>v.mn),answer:pairs}),bs(6,'E14',{answer_mode:'single_choice',masked_cs:'____, Evo!',mn:'Сайн уу, Эва!',options:['Čau','Ahoj','Tak'],answer:'Ahoj'}),bs(7,'E15',{answer_mode:'order',mn:'Сайн уу, Эва!',tokens:['Evo!','Ahoj,'],answer:['Ahoj,','Evo!']}),bs(8,'E19',{scenario_mn:'Найзтай мэндэл',question_cs:'Ahoj!',question_mn:'Сайн уу!',expected_cs:'Ahoj!',answer_cs:'Ahoj!',answer_mn:'Сайн уу!',audio_ids:['q']}),bs(9,'E23',{subtasks:sentences.map((v,i)=>({id:id+'-P'+i,prompt_mn:v.mn,expected_cs:v.cs,display_policy:'MN_ONLY_CS_ON_REQUEST'}))})];
+const pack={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[{id:'q',text_cs:'Ahoj!'}],lessons:[{id,objective_mn:'QA',exercises:steps}]};
+      const {mountPrivateLesson}=await import('/cesky-reading-uiux/private-lesson-ui.mjs?v=forest13');mountPrivateLesson(document.body,{showLaunch:false}).open(pack,id);
+    });
+    const d=p.locator('dialog.ah-private.ah-nine[open]');await d.waitFor();
+    for(let i=1;i<=9;i++){
+      assert.equal(await d.locator('.nine-count').innerText(),i+'/9');assert.equal(await d.locator('.nine-progress').getAttribute('aria-valuenow'),String(i));assert.ok(await d.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'Horizontal overflow');
+      if(i===5)assert.equal(await d.locator('.grid button').count(),12);
+      if(i===7){assert.equal(await d.locator('.nine-slot').count(),2);assert.equal(await d.locator('.round-audio').count(),0)}
+      if(i===8){assert.equal(await d.locator('.nine-question-copy p').innerText(),'Ahoj!');assert.equal(await d.locator('.speech-target').isVisible(),false)}
+      if(i===9){assert.equal(await d.locator('.nine-recall-progress span').count(),5);assert.equal(await d.locator('.speech-target').isVisible(),false);break}
+      await d.getByRole('button',{name:'Алгасах',exact:true}).click();
+    }
+    await d.getByRole('button',{name:'Хичээлээс гарах',exact:true}).click();assert.deepEqual(errors,[]);await p.close();console.log('PASS nine-step runner '+size.width+'x'+size.height)
+  }
+
   // Test the actual course runner with a tiny synthetic pack and simulated PCM.
   // This verifies real Prak execution, layout and navigation, NOT human pronunciation accuracy.
   for (const size of [{width:320,height:568},{width:390,height:844}]) {

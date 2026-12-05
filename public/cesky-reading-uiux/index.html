@@ -2532,7 +2532,7 @@
     }
 
   </style>
-  <link rel="stylesheet" href="./forest-home.css?v=forest12" />
+  <link rel="stylesheet" href="./forest-home.css?v=forest13" />
   <link rel="stylesheet" href="./reader-experience.css?v=forest12" />
 </head>
 <body>
@@ -4468,6 +4468,7 @@
         };
       }
 
+      window.__refreshLessonCards=()=>{if(document.documentElement.hasAttribute('data-ahoj-authenticated')&&state.activeTab==='cards'&&window.AhojMainLessonCatalog?.renderCards)window.AhojMainLessonCatalog.renderCards(mainArea);};
       let homeProgressOff=null;
       function renderApp() {
         homeProgressOff?.();homeProgressOff=null;window.__refreshHomeProgress=null;
@@ -4478,6 +4479,7 @@
         else if (state.activeTab === "stages") renderStagesView();
         else if (state.activeTab === "read") renderReadingView();
         else if (state.activeTab === "ai") renderAiView();
+        else if (state.activeTab === "cards" && window.AhojMainLessonCatalog?.renderCards) window.AhojMainLessonCatalog.renderCards(mainArea);
         else {
           const tab = NAV_ITEMS.find((t) => t.id === state.activeTab) || NAV_ITEMS[0];
           renderPlaceholderView(tab);
@@ -4611,7 +4613,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=forest12"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=forest13"></script>
   <script type="module" src="./app-auth-gate.mjs?v=sage1"></script>
 </body>
 </html>
