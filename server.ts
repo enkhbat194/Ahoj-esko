@@ -545,8 +545,12 @@ async function startServer() {
     const prefix = 'ahoj_private_course=';
     const cookie = (req.headers.cookie ?? '').split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
     if (!hasCourseSession(cookie?.slice(prefix.length))) { res.status(401).json({ error: 'Course access required' }); return; }
-    if (!courseStorage || !await courseReady) { res.status(503).json({ error: 'Course audio not configured' }); return; }
+    if (!courseStorage) { res.status(503).json({ error: 'Course audio not configured' }); return; }
     try {
+      // A failed or expired import URL must not prevent reading an already uploaded,
+      // SHA-256-verified R2 object. Wait for any import, then let the authenticated
+      // read path verify the canonical or manually uploaded pack independently.
+      await courseReady;
       if (!coursePending) coursePending = openCourseAudio(courseStorage).finally(() => { coursePending = null; });
       const bytes = await coursePending;
       res.type('application/octet-stream').set('Content-Length', String(COURSE_AUDIO_SIZE)).send(bytes);
