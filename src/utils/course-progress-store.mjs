@@ -29,22 +29,23 @@ export function signProgress(c,uid,method,body='',etag=null,now=new Date()){
  return {url:'https://'+host+uri,headers:{...h,Authorization:'AWS4-HMAC-SHA256 Credential='+c.access+'/'+scope+', SignedHeaders='+signed+', Signature='+sig}};
 }
 async function load(c,uid,index,fetcher){
- const s=signProgress(c,uid,'GET');const r=await fetcher(s.url,{headers:s.headers,redirect:'error',signal:AbortSignal.timeout(12000)});
- if(r.status===404){await r.body?.cancel();return {lessons:Object.create(null),etag:null}}
+ const s=signProgress(c,uid,'GET');const r=await fetcher(s.url,{headers:{...s.headers,'accept-encoding':'identity'},redirect:'error',signal:AbortSignal.timeout(12000)});
+ if(r.status===404){await r.body?.cancel();return {lessons:Object.create(null),rawLessons:Object.create(null),etag:null}}
  if(!r.ok||!r.body)throw Error('PROGRESS_GET_'+r.status);
  const etag=r.headers.get('etag');if(!etag)throw Error('PROGRESS_ETAG');
  const reader=r.body.getReader();let n=0;const chunks=[];
  try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>MAX){await reader.cancel();throw Error('PROGRESS_SIZE')}chunks.push(Buffer.from(value))}}finally{reader.releaseLock()}
  const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(data.schema!==1||!data.lessons||Array.isArray(data.lessons)||typeof data.lessons!=='object')throw Error('PROGRESS_SCHEMA');
  const lessons=Object.create(null);for(const [id,v] of Object.entries(data.lessons)){if(!index.has(id))continue;lessons[id]=validateProgress(index,id,v.events)}
- return {lessons,etag};
+ return {lessons,rawLessons:data.lessons,etag};
 }
 export async function getProgress(c,uid,index,fetcher=fetch){return (await load(c,uid,index,fetcher)).lessons}
 export async function putProgress(c,uid,index,id,events,fetcher=fetch){
  const incoming=validateProgress(index,id,events);
  for(let i=0;i<5;i++){
-  const {lessons,etag}=await load(c,uid,index,fetcher);const old=lessons[id],merged=mergeProgress(old,incoming);if(old===merged)return merged;
-  lessons[id]=merged;const body=JSON.stringify({schema:1,lessons});if(Buffer.byteLength(body)>MAX)throw Error('PROGRESS_SIZE');
+  const {lessons,rawLessons,etag}=await load(c,uid,index,fetcher);const old=lessons[id],merged=mergeProgress(old,incoming);if(old===merged)return merged;
+  if(etag!==null&&!/^"[^"\r\n]+"$/.test(etag))throw Error('PROGRESS_STRONG_ETAG_REQUIRED');
+  const body=JSON.stringify({schema:1,lessons:{...rawLessons,[id]:merged}});if(Buffer.byteLength(body)>MAX)throw Error('PROGRESS_SIZE');
   const s=signProgress(c,uid,'PUT',body,etag);const r=await fetcher(s.url,{method:'PUT',headers:s.headers,body,redirect:'error',signal:AbortSignal.timeout(12000)});
   await r.body?.cancel();if(r.ok)return merged;if(r.status!==412)throw Error('PROGRESS_PUT_'+r.status);
  }

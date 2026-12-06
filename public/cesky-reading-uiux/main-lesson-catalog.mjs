@@ -187,4 +187,53 @@ export function renderMainStages(root){
  section.append(loadingHead,element('div','','stage-open-space'),loadingCard);
  fetchPack(false).then(d=>{if(!alive())return;if(d){showCatalog();void ensureProgress();startAudio()}else{section.classList.remove('ah-stage-focus');lock()}}).catch(err=>{section.classList.remove('ah-stage-focus');fail(err);});
 }
-window.AhojMainLessonCatalog={render:renderMainStages,renderCards:renderLessonCards,auditNine:()=>pack?auditNineStepLessons(pack):null,homeSnapshot,loadHomeSummary,watchProgress};window.__refreshLessonCards?.();window.__refreshStages?.();window.__refreshHomeProgress?.();
+
+/** Existing private course vocabulary only; no generated translations or invented counts. */
+export function courseDictionary(data){
+ const entries=new Map();
+ function add(cs,mn,kind){
+  if(typeof cs!=='string'||typeof mn!=='string'||!cs.trim()||!mn.trim())return;
+  cs=cs.trim();mn=mn.trim();const key=JSON.stringify([cs.normalize('NFC'),mn.normalize('NFC')]);
+  if(!entries.has(key))entries.set(key,{cs,mn,kind});
+ }
+ for(const l of data?.lessons??[]){
+  if(l.alphabet?.length)continue;
+  for(const e of l.exercises??[]){
+   add(e.term_cs,e.term_mn,'Үг, хэллэг');
+   add(e.cs,e.mn,'Хэллэг, өгүүлбэр');
+  }
+ }
+ return [...entries.values()].sort((a,b)=>a.cs.localeCompare(b.cs,'cs'));
+}
+export function renderDictionary(root){
+ addStyles();const section=element('section','','ah-main-catalog');root.replaceChildren(section);
+ const alive=()=>section.isConnected;
+ const head=element('div','','catalog-head');head.append(element('h2','Толь'),element('p','Одоо байгаа хичээлийн үг, хэллэг','muted'));section.append(head);
+ const status=element('p','Сургалтын санг уншиж байна…','muted');status.setAttribute('role','status');section.append(status);
+ async function load(){
+  try{
+   const data=await fetchPack(false);if(!alive())return;
+   if(!data){status.textContent='Эхлээд сургалтын бүртгэлээр нэвтэрнэ үү.';return;}
+   const entries=courseDictionary(data),search=element('input');search.type='search';search.placeholder='Чех, монгол үг хайх';search.setAttribute('aria-label','Толь хайх');search.autocomplete='off';
+   const list=element('div','','lesson-list');let limit=60;
+   function fold(t){return t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();}
+   function paint(){
+    const q=fold(search.value.trim()),found=entries.filter(e=>fold(e.cs).includes(q)||fold(e.mn).includes(q));
+    status.textContent=found.length+' / '+entries.length+' үг, хэллэг · Орчуулгыг дарж харна';
+    list.replaceChildren();
+    for(const e of found.slice(0,limit)){
+     const card=button('',()=>{meaning.hidden=!meaning.hidden;card.setAttribute('aria-expanded',String(!meaning.hidden));},'catalog-card full');
+     card.style.textAlign='left';card.setAttribute('aria-expanded','false');
+     const term=element('strong',e.cs),kind=element('span',e.kind,'muted'),meaning=element('span',e.mn);
+     term.lang='cs';meaning.lang='mn';meaning.hidden=true;card.append(term,kind,meaning);list.append(card);
+    }
+    if(found.length>limit)list.append(button('Цааш харах',()=>{limit+=60;paint()},'full'));
+    if(!found.length)list.append(element('p','Тохирох үг олдсонгүй.','muted'));
+   }
+   search.addEventListener('input',()=>{limit=60;paint()});section.insertBefore(search,status);section.append(list);paint();
+  }catch{if(alive()){status.textContent='Сургалтын санг уншиж чадсангүй.';section.append(button('Дахин оролдох',()=>renderDictionary(root),'primary full'));}}
+ }
+ void load();
+}
+
+window.AhojMainLessonCatalog={render:renderMainStages,renderCards:renderLessonCards,renderDictionary,auditNine:()=>pack?auditNineStepLessons(pack):null,homeSnapshot,loadHomeSummary,watchProgress};window.__refreshLessonCards?.();window.__refreshDictionary?.();window.__refreshStages?.();window.__refreshHomeProgress?.();

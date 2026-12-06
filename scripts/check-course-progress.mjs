@@ -9,7 +9,7 @@ assert.notEqual(progressKey('u1'),progressKey('u2'));assert.ok(!progressKey('../
 const cfg={account:'a'.repeat(32),bucket:'test-bucket',access:'test',secret:'test-secret'},objects=new Map();let serial=0,conflict=false;
 const fetcher=async(url,opts)=>{
  const old=objects.get(url);
- if(opts.method!=='PUT')return old?new Response(old.body,{headers:{etag:old.etag}}):new Response(null,{status:404});
+ if(opts.method!=='PUT'){assert.equal(opts.headers['accept-encoding'],'identity');return old?new Response(old.body,{headers:{etag:old.etag}}):new Response(null,{status:404});}
  assert.ok(opts.headers.Authorization.includes('SignedHeaders='));
  if(conflict){conflict=false;return new Response(null,{status:412})}
  if(old?opts.headers['if-match']!==old.etag:opts.headers['if-none-match']!=='*')return new Response(null,{status:412});
@@ -38,3 +38,9 @@ const pack={lessons:[{id:first,objective_mn:'Мэндчилгээ',exercises:[{i
 const c=tutorContext(pack,result);assert.equal(c.totals.review.objective,3);assert.equal(c.totals.review.recognition,2);assert.equal(c.totals.recognized,1);assert(c.reviewItems.some(x=>x.target==='Ahoj'));assert(contextInstruction(c).includes('not lifetime error totals'));
 assert.equal(tutorContext(pack,await getProgress(cfg,'u2',index,fetcher)).totals.exercises,0);
 console.log('PASS account-specific learning context and review preservation');
+
+// Preserve unknown historical records rather than deleting them on the next write.
+const key1=[...objects.keys()][0];const stored=objects.get(key1);const raw=JSON.parse(stored.body);raw.lessons['historic-id']={events:[{id:'historic-step',status:'correct'}],total:1};objects.set(key1,{...stored,body:JSON.stringify(raw)});
+await putProgress(cfg,'u1',index,first,[{id:'e1',status:'correct',review:{objective:4}},{id:'e2',status:'recognized'}],fetcher);
+assert.deepEqual(JSON.parse(objects.get(key1).body).lessons['historic-id'],raw.lessons['historic-id']);
+console.log('PASS historical records preserved');
