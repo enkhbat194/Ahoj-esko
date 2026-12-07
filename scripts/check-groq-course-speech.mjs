@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createSegmenter,pcmWav} from '../public/cesky-reading-uiux/groq-course-speech.mjs';
+import {createSpeechCoverage} from '../public/cesky-reading-uiux/speech-coverage.mjs';
+const chunks=[],s=createSegmenter(16000,a=>chunks.push(a));const frame=v=>new Float32Array(1600).fill(v);
+for(let i=0;i<5;i++)s.push(frame(0));assert.equal(chunks.length,0);
+for(let i=0;i<5;i++)s.push(frame(.05));for(let i=0;i<6;i++)s.push(frame(0));assert.equal(chunks.length,1);assert.ok(chunks[0].length<=16000*2);
+const w=new DataView(pcmWav(chunks[0]));assert.equal(w.getUint32(24,true),16000);assert.equal(w.getUint32(40,true),chunks[0].length*2);
+const c=createSpeechCoverage('Čau Petře');assert.equal(c.final('časopis hře','1').complete,false);assert.deepEqual(c.final('Čau','2').confirmed,[0]);assert.equal(c.final('Petře','3').complete,true);
+const d=createSpeechCoverage('ano ano');d.final('ano','1');assert.equal(d.final('ano','2').complete,false);assert.equal(d.final('ano ano','3').complete,true);
+console.log('PASS segmenting, WAV, cumulative recognition and repeated positions');
