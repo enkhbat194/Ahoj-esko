@@ -169,7 +169,7 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
    const switcher=btn('Нөөц яриа таних',()=>{if(speech!==current)return;clearTimeout(autoTimer);stopCapture();stopPlayback();current.useBrowser=true;switcher.hidden=true;transcript.textContent='Микрофоныг дарж хэлээрэй.'},'small-action');
    switcher.hidden=true;current.fallback=switcher;speechHost.append(switcher);
   }
-  if(current.prak)loadPrak().catch(()=>{});
+  if(lesson?.alphabet===true){if(current.prak)loadPrak().catch(()=>{});}else{void loadCourseVosk().catch(()=>{});}
   return speech
  }
  function practiceNext(){if(!speech?.practiced)return next('unverified');next('prak-practiced')}
@@ -198,18 +198,21 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   if(prakPending)return;
   clearTimeout(autoTimer);stopPlayback();stopCapture();const current=speech,g=captureGeneration;
   const live=()=>g===captureGeneration&&speech===current&&dialog.open&&!document.hidden;
-  if(!isCourseVoskReady()){
+  if(lesson?.alphabet===true&&!isCourseVoskReady()){
    prakPending=true;current.transcript.textContent='Яриа таних загвар бэлтгэж байна…';note('');
    try{await loadCourseVosk();if(live())current.transcript.textContent='Микрофоныг дарж хэлээрэй.'}catch(e){if(live()){current.transcript.textContent='Яриа таних загвар нээгдсэнгүй. Дахин оролдоорой.';if(current.fallback)current.fallback.hidden=false}}finally{if(live())prakPending=false}
    return;
   }
-  current.transcript.textContent='Ярина уу…';note('');
+  // A manual tap must acquire the microphone immediately, even during a cold model load.
+  // The model can finish loading while the one recording is captured.
+  current.transcript.textContent='Микрофон нээж байна…';note('');
   const abort=new AbortController();voskAbort=abort;
   const cap=capturePrak({seconds:current.words.length>3?10:6,onState:()=>{if(live()){activeMic(true);current.transcript.textContent='Дуусаад микрофоныг дахин дар.'}}});
   prakCapture=cap;
   try{
    const blob=await cap.result;if(!live())return;prakCapture=null;prakPending=true;activeMic(false);current.transcript.textContent='Шалгаж байна…';
    const pcm=await decodeRecordedPCM(blob);if(!live())return;
+   if(!isCourseVoskReady())current.transcript.textContent='Яриа таних загвар бэлтгэж байна · бичлэг хадгалагдсан…';
    const result=await recognizeCoursePCM(pcm,{signal:abort.signal});if(!live())return;
    const heard=result.text?.trim()||'',check=alignSpeech(current.expected,heard);
    const card=el('div','','prak-feedback');card.dataset.kind=check.exact?'close':'retry';
@@ -217,11 +220,18 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
    if(heard)card.append(el('p',heard));else card.append(el('p','Яриа тод танигдсангүй.'));
    current.transcript.replaceChildren(card);
    if(check.exact){current.covered=check.matched;paintSpeech(check.matched,true);const fn=current.onDone;delayed(()=>fn(assisted?'assisted':'recognized'));return}
+   paintSpeech(check.matched,true);
    if(heard){current.hadError=true;addAttempt({target:current.expected,heard,missing:check.words.filter((_,i)=>!check.matched.includes(i))},'recognition')}
-  }catch(e){if(live()&&e.name!=='AbortError'){current.transcript.textContent='Яриа танихад алдаа гарлаа. Дахин оролдоорой.';if(current.fallback)current.fallback.hidden=false}}
+  }catch(e){if(live()&&e.name!=='AbortError'){current.transcript.textContent='Яриа танихад алдаа гарлаа. Дахин оролдоорой.';if(lesson?.alphabet===true&&current.fallback)current.fallback.hidden=false}}
   finally{if(live()){prakCapture=null;prakPending=false;voskAbort=null;activeMic(false)}}
  }
  async function mic(trigger='manual'){
+  if(speech&&lesson?.alphabet!==true){
+   if(busy||document.hidden)return;
+   if(trigger==='auto'&&(!micAuthorized||prakPending||prakCapture||audioPlaying))return;
+   // One recognizer for complete Czech utterances. Prak feedback is not transcript evidence.
+   return localVosk();
+  }
   if(speech&&!speech.useBrowser){if(trigger!=='auto'||(dialog.classList.contains('ah-nine')&&micAuthorized&&!prakPending&&!prakCapture))return speech.prak?localPrak():localVosk();return}
 
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){note('Энэ браузерт яриа таних боломжгүй. Дууны түвшинг тусад нь шалгаж болно.');return}
