@@ -3,7 +3,7 @@ import {mountCourseAuth,logoutCourse} from './course-auth.mjs?v=sage1';
 import {inspectLessonPack,auditNineStepLessons} from './lesson-data-adapter.mjs?v=forest13';
 import {renderLessonCards} from './lesson-cards.mjs?v=forest13';
 import {renderDictionaryView} from './course-dictionary.mjs?v=forest16';
-import {mountPrivateLesson} from './private-lesson-ui.mjs?v=forest18';
+import {mountPrivateLesson} from './private-lesson-ui.mjs?v=forest19';
 import {ensureCourseAudio,watchCourseAudio} from './lesson-audio-store.mjs?v=3';
 import {groupAlphabet} from './course-dashboard.mjs?v=forest17';
 let progressOff=null,pack=null, runner=null, pending=null, progressPending=null, level='A0', moduleId=null, lessonByModule=new Map();

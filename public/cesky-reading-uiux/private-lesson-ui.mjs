@@ -15,6 +15,17 @@ export function alignSpeech(expected,heard){
  return {words:a,matched,exact:a.length>0&&a.length===b.length&&a.every((v,k)=>v===b[k])};
 }
 
+// Accept a complete utterance repeated verbatim, not arbitrary extra words.
+export function alignCourseSpeech(expected,heard){
+ const check=alignSpeech(expected,heard);
+ if(check.exact)return check;
+ const a=check.words,b=speechWords(heard);
+ if(a.length&&b.length>a.length&&b.length%a.length===0&&b.every((word,i)=>word===a[i%a.length])){
+  return {...check,matched:a.map((_,i)=>i),exact:true};
+ }
+ return check;
+}
+
 // Private, opt-in view in the existing AHOJ page; no corpus upload or mastery writes.
 export function mountPrivateLesson(root=document.body,{showLaunch=true,progress=null}={}){
  const el=(tag,txt='',cls='')=>{const x=document.createElement(tag);x.textContent=txt;x.className=cls;return x};
@@ -214,7 +225,7 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
    const pcm=await decodeRecordedPCM(blob);if(!live())return;
    if(!isCourseVoskReady())current.transcript.textContent='Яриа таних загвар бэлтгэж байна · бичлэг хадгалагдсан…';
    const result=await recognizeCoursePCM(pcm,{signal:abort.signal});if(!live())return;
-   const heard=result.text?.trim()||'',check=alignSpeech(current.expected,heard);
+   const heard=result.text?.trim()||'',check=(lesson?.alphabet===true?alignSpeech:alignCourseSpeech)(current.expected,heard);
    const card=el('div','','prak-feedback');card.dataset.kind=check.exact?'close':'retry';
    card.append(el('strong',check.exact?'Зөв хэллэг танигдлаа':'Дахин хэлээрэй'));
    if(heard)card.append(el('p',heard));else card.append(el('p','Яриа тод танигдсангүй.'));

@@ -415,7 +415,7 @@ const pack={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[{id:
       const steps=core.map((exercise_id,i)=>({id:id+'-S'+(i+1),lesson_id:id,step:i+1,exercise_id,cs:'Dobrý den',mn:'Өдрийн мэнд',expected_cs:'Dobrý den'}));
       steps[8].subtasks=Array.from({length:3},()=>({expected_cs:'Dobrý den',prompt_mn:'Өдрийн мэнд',display_policy:'MN_ONLY_CS_ON_REQUEST'}));
       const pack={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[],lessons:[{id,objective_mn:'QA',exercises:steps}]};
-      const {mountPrivateLesson}=await import('/cesky-reading-uiux/private-lesson-ui.mjs?v=forest18');mountPrivateLesson(document.body,{showLaunch:false}).open(pack,id);
+      const {mountPrivateLesson}=await import('/cesky-reading-uiux/private-lesson-ui.mjs?v=forest19');mountPrivateLesson(document.body,{showLaunch:false}).open(pack,id);
     });
     const d=p.locator('dialog.ah-private.ah-nine[open]');await d.waitFor();
     await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();
@@ -425,8 +425,11 @@ const pack={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[{id:
     await p.evaluate(()=>{window.__courseHeard='Dobrý';window.__finishColdModel()});
     await d.getByText('Дахин хэлээрэй',{exact:true}).waitFor();
     assert.equal(await d.locator('.nine-count').innerText(),'1/9');
-    await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();await p.evaluate(()=>{window.__courseHeard='Dobrý den'});
+    await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();await p.evaluate(()=>{window.__courseHeard='Dobrý den Dobrý den'});
     await d.locator('.round-mic').click();await d.locator('.nine-count').filter({hasText:'2/9'}).waitFor();
+    await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();
+    await p.evaluate(()=>{window.__courseHeard='Dobrý den ahoj'});await d.locator('.round-mic').click();
+    await d.getByText('Дахин хэлээрэй',{exact:true}).waitFor();assert.equal(await d.locator('.nine-count').innerText(),'2/9');
     await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();
     await d.getByRole('button',{name:'Хичээлээс гарах',exact:true}).click();assert.equal(await p.evaluate(()=>window.__courseCancels),1);
     await p.close();console.log('PASS cold Vosk first tap, mismatch, exact transcript and cancellation');
