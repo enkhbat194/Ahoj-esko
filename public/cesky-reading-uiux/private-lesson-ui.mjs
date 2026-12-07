@@ -1,10 +1,11 @@
 import {inspectLessonPack,selectDraftLesson,evaluateObjective} from './lesson-data-adapter.mjs?v=forest13';
 import {saveLessonCards} from './lesson-cards.mjs?v=forest13';
-import {groupAlphabet} from './course-dashboard.mjs?v=forest17';
+import {groupAlphabet} from './course-dashboard.mjs?v=groq1';
 import {resolveTarget} from './prak-target.mjs';
 import {practiceFeedback} from './prak-feedback.mjs';
 import {capturePrak,assessBlob,loadPrak,decodeRecordedPCM} from './prak-capture.mjs?v=speech3';
 import {isCourseVoskReady,loadCourseVosk,recognizeCoursePCM} from './course-vosk.mjs?v=speech3';
+import {startGroqSpeech} from './groq-course-speech.mjs?v=groq1';
 import {cachedCourseAudio,loadCourseAudio,installCourseAudio,findCourseAudio,ensureCourseAudio,watchCourseAudio,courseReferenceIds} from './lesson-audio-store.mjs?v=3';
 
 export const speechWords = text => String(text??'').normalize('NFC').toLocaleLowerCase('cs-CZ').match(/[\p{L}\p{N}]+/gu)??[];
@@ -75,7 +76,7 @@ export function mountPrivateLesson(root=document.body,{showLaunch=true,progress=
 
 `;document.head.append(style);
  const launch=el('button','Хувийн хичээл','ah-private-launch');if(showLaunch)root.append(launch);
- let micAuthorized=false;let index,lesson,step=0,page=0,events=[],assisted=false,busy=false,timer,recognition,epoch=0,missed=[],retrying=false,recallList=[],speech=null,media=null,audioContext=null,meterFrame=0,autoTimer=0,attempts=[], review={}, captureGeneration=0, playbackGeneration=0, meterTask=null, watchdog=0, audioPlaying=false, prakCapture=null, prakPending=false, voskAbort=null;
+ let groqSession=null,groqConsent=null;let micAuthorized=false;let index,lesson,step=0,page=0,events=[],assisted=false,busy=false,timer,recognition,epoch=0,missed=[],retrying=false,recallList=[],speech=null,media=null,audioContext=null,meterFrame=0,autoTimer=0,attempts=[], review={}, captureGeneration=0, playbackGeneration=0, meterTask=null, watchdog=0, audioPlaying=false, prakCapture=null, prakPending=false, voskAbort=null;
  const btn=(txt,fn,cls='')=>{const b=el('button',txt,cls);b.type='button';b.onclick=fn;if(txt==='Микрофон'){b.className+=' round-mic';b.setAttribute('aria-label',txt);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>'}return b};
  const cancel=()=>{epoch++;clearTimeout(timer);clearTimeout(autoTimer);stopCapture();stopPlayback();speech=null;busy=false};
  const close=()=>{cancel();dialog.close()};dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
@@ -99,7 +100,7 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
  function activeMic(on){if(on)micAuthorized=true;const b=dock?.querySelector('.round-mic');if(b){if(on)b.setAttribute('data-active','true');else b.removeAttribute('data-active');b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Микрофон зогсоох':'Микрофон');const label=b.querySelector('.nine-mic-label');if(label)label.textContent=on?'Сонсож байна…':dialog.dataset.screen==='dialogue'?'Амаар хариулах':dialog.dataset.screen==='recall'?'Чехээр хэлэх':'Дуудлага шалгах'}const badge=dialog.querySelector('.nine-mic-state');if(badge)badge.dataset.active=String(!!on)}
  function meterIdle(label){if(!speech)return;speech.meterLabel.textContent=label;speech.bars.forEach(b=>b.style.height='3px');speech.meter.dataset.mode='idle'}
  function stopMeter(){if(meterFrame)cancelAnimationFrame(meterFrame);meterFrame=0;const t=meterTask;meterTask=null;if(t){clearTimeout(t.timeout);t.stream?.getTracks().forEach(x=>x.stop());if(t.context)t.context.close().catch(()=>{})}media=null;audioContext=null}
- function stopCapture(){captureGeneration++;voskAbort?.abort();voskAbort=null;if(prakCapture){prakCapture.cancel();prakCapture=null}prakPending=false;clearWatchdog();const r=recognition;recognition=null;if(r){for(const k of ['onresult','onerror','onend','onstart','onaudiostart','onaudioend','onspeechstart','onspeechend','onsoundstart','onsoundend'])r[k]=null;try{r.abort()}catch{}}stopMeter();activeMic(false)}
+ function stopCapture(){captureGeneration++;const gq=groqSession;groqSession=null;gq?.cancel();voskAbort?.abort();voskAbort=null;if(prakCapture){prakCapture.cancel();prakCapture=null}prakPending=false;clearWatchdog();const r=recognition;recognition=null;if(r){for(const k of ['onresult','onerror','onend','onstart','onaudiostart','onaudioend','onspeechstart','onspeechend','onsoundstart','onsoundend'])r[k]=null;try{r.abort()}catch{}}stopMeter();activeMic(false)}
  function releaseCoursePlayer(){if(coursePlayer){coursePlayer.onended=coursePlayer.onerror=null;coursePlayer.pause();coursePlayer.removeAttribute('src');coursePlayer=null}if(courseURL){URL.revokeObjectURL(courseURL);courseURL=null}}
  function stopPlayback(){playbackGeneration++;audioPlaying=false;releaseCoursePlayer();window.speechSynthesis?.cancel()}
  function resetCapture(label){stopCapture();meterIdle(label)}
@@ -130,7 +131,8 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
  async function listen(text,after,ids=[]){
   if(!text||busy)return;clearTimeout(autoTimer);stopCapture();stopPlayback();
   const g=epoch,k=playbackGeneration,valid=()=>g===epoch&&k===playbackGeneration&&!busy&&!document.hidden;
-  const done=()=>{if(!valid())return;audioPlaying=false;releaseCoursePlayer();note('');if(speech)meterIdle('Ярихад бэлэн');if(after)autoTimer=setTimeout(()=>{if(valid())after('auto')},350)};
+  if(lesson?.alphabet!==true)audioPlaying=true;
+  const done=()=>{if(!valid())return;audioPlaying=false;releaseCoursePlayer();note('');if(speech)meterIdle('Ярихад бэлэн');if(after)autoTimer=setTimeout(()=>{if(valid())after('auto')},lesson?.alphabet===true?350:150)};
   const fail=()=>{if(!valid())return;audioPlaying=false;releaseCoursePlayer();if(speech)meterIdle('Микрофон хүлээж байна');note('Аудио тоглуулж чадсангүй. Сонсох товчийг дахин дарна уу.')};
   let pack=cachedCourseAudio()||await loadCourseAudio().catch(()=>null);if(!valid())return;
   // Leave the alphabet/CD1 path unchanged. Normal lessons use registered MP3 only.
@@ -138,13 +140,13 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   const exactIds=normal?courseReferenceIds(index?.audio,ids,text):ids;
   if(normal&&!pack){
    note('Хичээлийн аудио татаж, шалгаж байна…');
-   try{pack=await ensureCourseAudio(index.audio)}catch(err){if(valid())note('Аудио бэлэн биш: '+err.message);return}
+   try{pack=await ensureCourseAudio(index.audio)}catch(err){if(valid()){audioPlaying=false;note('Аудио бэлэн биш: '+err.message)}return}
    if(!valid())return;
   }
   const hit=findCourseAudio(pack,index?.audio,exactIds,text);
   if(speech)meterIdle('Жишээ дуу тоглож байна');
   if(hit){courseURL=URL.createObjectURL(hit.blob);coursePlayer=document.createElement('audio');coursePlayer.preload='auto';coursePlayer.src=courseURL;coursePlayer.onended=done;coursePlayer.onerror=fail;audioPlaying=true;note('Бэлэн аудио · '+hit.voice.split('-').at(-1));try{await coursePlayer.play()}catch{fail()}return}
-  if(normal){if(speech)meterIdle('Баталгаатай ID-тай аудио байхгүй');note('Энэ хэллэгийн бэлэн MP3 холбогдоогүй. Дахин сонсох эсвэл алгасах боломжтой.');return}
+  if(normal){audioPlaying=false;if(speech)meterIdle('Баталгаатай ID-тай аудио байхгүй');note('Энэ хэллэгийн бэлэн MP3 холбогдоогүй. Дахин сонсох эсвэл алгасах боломжтой.');return}
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){note('Аудио тоглуулах боломжгүй. Микрофоныг дарж болно.');return}
   const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith('cs'));if(!v){note('Чех TTS хоолой олдсонгүй. Микрофоныг дарж оролдоно уу.');return}
   const u=new SpeechSynthesisUtterance(text);u.lang='cs-CZ';u.voice=v;u.rate=.88;audioPlaying=true;u.onend=done;u.onerror=fail;note('Нөөц · төхөөрөмжийн TTS (бэлэн MP3 байхгүй)');window.speechSynthesis.speak(u);
@@ -203,42 +205,25 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   }catch(e){if(live()&&e.name!=='AbortError'){current.transcript.textContent=e.message;if(current.fallback)current.fallback.hidden=false;note('')}}
   finally{if(live()){prakCapture=null;prakPending=false;activeMic(false)}}
  }
- let cloudSpeechAllowed=false;
- function pcmWav(pcm){
-  const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b),put=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
-  put(0,'RIFF');v.setUint32(4,b.byteLength-8,true);put(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);put(36,'data');v.setUint32(40,pcm.length*2,true);
-  for(let i=0;i<pcm.length;i++)v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(0.999969,pcm[i]))*32768),true);
-  return b;
- }
- async function cloudSpeech(){
-  if(!speech||busy||document.hidden)return;
-  if(prakCapture){prakCapture.stop();return}
-  if(prakPending)return;
-  clearTimeout(autoTimer);stopPlayback();stopCapture();const current=speech,g=captureGeneration;
+
+ function cloudSpeech(trigger){
+  if(!speech||busy||document.hidden||audioPlaying)return;
+  if(groqSession){if(trigger!=='auto'){stopCapture();speech.transcript.textContent='Микрофон зогслоо. Дахин дарж эхлүүлнэ үү.'}return}
+  if(groqConsent!==true){
+   if(trigger==='auto'&&groqConsent===false)return;
+   groqConsent=window.confirm('Микрофоны богино аудио хэсгүүд Groq Whisper API руу дамжина. AHOJ бичлэг хадгалахгүй. Онлайн танилтыг зөвшөөрөх үү?');
+   if(!groqConsent){speech.transcript.textContent='Онлайн танилтыг эхлүүлэх бол микрофоныг дарна уу.';return}
+  }
+  clearTimeout(autoTimer);stopCapture();const current=speech,g=captureGeneration;
   const live=()=>g===captureGeneration&&speech===current&&dialog.open&&!document.hidden;
-  const abort=new AbortController();voskAbort=abort;
-  current.transcript.textContent='Микрофон нээж байна…';note('');
-  const cap=capturePrak({seconds:current.words.length>3?8:4,onState:()=>{if(live()){activeMic(true);current.transcript.textContent='Яриад микрофоныг дахин дар.'}}});
-  prakCapture=cap;let timeout;
-  try{
-   const blob=await cap.result;if(!live())return;prakCapture=null;prakPending=true;activeMic(false);current.transcript.textContent='Яриаг онлайнаар таньж байна…';
-   const pcm=await decodeRecordedPCM(blob);if(!live())return;
-   if(pcm.length<3200){current.transcript.textContent='Бичлэг хэт богино. Дахин хэлээрэй.';return;}
-   timeout=setTimeout(()=>abort.abort(),18000);
-   const response=await fetch('/api/private-lessons/speech',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'audio/wav'},body:pcmWav(pcm),signal:abort.signal});
-   if(!live())return;
-   if(!response.ok){current.transcript.textContent=response.status===429?'Яриа таних эрх түр хязгаарлагдсан. Дахин оролдох эсвэл алгасах боломжтой.':response.status===401?'Дахин нэвтэрнэ үү.':'Онлайн яриа танилт боломжгүй. Сүлжээг шалгана уу.';return;}
-   const data=await response.json();if(!live())return;
-   if(typeof data.text!=='string')throw Error('Invalid transcript');
-   const heard=data.text.trim(),check=alignCourseSpeech(current.expected,heard);
-   const card=el('div','','prak-feedback');card.dataset.kind=check.exact?'close':'retry';
-   card.append(el('strong',check.exact?'Зөв хэллэг танигдлаа':heard?'Дахин хэлээрэй':'Яриа тод танигдсангүй.'));
-   if(heard)card.append(el('p',heard));current.transcript.replaceChildren(card);paintSpeech(check.matched,true);
-   if(check.exact){current.covered=check.matched;const fn=current.onDone;delayed(()=>fn(assisted?'assisted':'recognized'));return}
-   if(heard){current.hadError=true;addAttempt({target:current.expected,heard,missing:check.words.filter((_,i)=>!check.matched.includes(i))},'recognition')}
-  }catch(e){if(live())current.transcript.textContent=e.name==='AbortError'?'Онлайн танилтын хугацаа хэтэрсэн. Дахин оролдоорой.':'Яриа танихад алдаа гарлаа. Дахин оролдоорой.';}
-  finally{clearTimeout(timeout);if(live()){prakCapture=null;prakPending=false;voskAbort=null;activeMic(false)}}
+  current.covered=[];paintSpeech([]);note('');
+  groqSession=startGroqSpeech(current.expected,{
+   onState(state){if(!live())return;activeMic(state==='listening'||state==='processing');if(state==='listening')current.transcript.textContent='Өгүүлбэрээ бүтнээр хэлээрэй.';else if(state==='processing')current.transcript.textContent='Таньж байна · үргэлжлүүлэн хэлж болно.';},
+   onUpdate(s,heard){if(!live())return;current.covered=s.confirmed;paintSpeech(s.confirmed,false);current.transcript.textContent=heard||'Яриа тод танигдсангүй.';},
+   onComplete(s){if(!live())return;groqSession=null;current.covered=s.confirmed;paintSpeech(s.confirmed,false);current.transcript.textContent='Өгүүлбэр танигдлаа';const fn=current.onDone;delayed(()=>fn(assisted?'assisted':'recognized'));},
+   onRetry(s,heard){if(!live())return;groqSession=null;paintSpeech(s.confirmed,false);current.transcript.textContent='Бүрэн танигдсангүй. Дахин хэлээрэй.';if(heard)addAttempt({target:current.expected,heard,missing:current.words.filter((_,i)=>!s.confirmed.includes(i))},'recognition');},
+   onError(code){if(!live())return;groqSession=null;current.transcript.textContent=code==='LOGIN_REQUIRED'?'Дахин нэвтэрнэ үү.':code==='STT_LIMIT'?'Яриа таних эрх түр хязгаарлагдсан.':code==='GROQ_UNAVAILABLE'?'Groq Speech холболт бэлэн биш.':'Микрофон эсвэл онлайн танилтад алдаа гарлаа. Дахин оролдоорой.';}
+  });
  }
  async function localVosk(){
   if(!speech||busy||document.hidden)return;
@@ -274,13 +259,7 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   finally{if(live()){prakCapture=null;prakPending=false;voskAbort=null;activeMic(false)}}
  }
  async function mic(trigger='manual'){
-  if(speech&&lesson?.alphabet!==true){
-   if(busy||document.hidden)return;
-   if(trigger==='auto'&&(!micAuthorized||prakPending||prakCapture||audioPlaying))return;
-   // Online transcription requires a deliberate first consent; no automatic upload before it.
-   if(!cloudSpeechAllowed){if(trigger==='auto')return;if(!window.confirm('Яриаг танихын тулд богино микрофоны бичлэг Google Gemini API-д илгээгдэнэ. AHOJ бичлэгийг хадгалахгүй. Онлайн танилтыг ашиглах уу?'))return;cloudSpeechAllowed=true;}
-   return cloudSpeech();
-  }
+  if(speech&&lesson?.alphabet!==true){return cloudSpeech(trigger);}
   if(speech&&!speech.useBrowser){if(trigger!=='auto'||(dialog.classList.contains('ah-nine')&&micAuthorized&&!prakPending&&!prakCapture))return speech.prak?localPrak():localVosk();return}
 
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){note('Энэ браузерт яриа таних боломжгүй. Дууны түвшинг тусад нь шалгаж болно.');return}
@@ -349,7 +328,7 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
  else if(e.screen==='recall'){
   if(!recallList.length)recallList=e.subtasks.slice();const p=recallList[page],dots=el('div','','nine-recall-progress');dots.setAttribute('aria-label',(page+1)+' / '+recallList.length+(retrying?' · Давталт':''));for(let i=0;i<recallList.length;i++)dots.append(el('span','',i===page?'current':i<page?'done':''));body.insertBefore(dots,center);show(p.prompt_mn,'cz');
   const advance=status=>{record(p.id,status);if(status==='missed'){addAttempt({target:p.expected_cs,heard:'Санахгүй байна',missing:speechWords(p.expected_cs)},'recall');if(!retrying)missed.push(p)}page++;assisted=false;if(page<recallList.length)render();else if(missed.length&&!retrying){retrying=true;recallList=missed;page=0;render()}else{const all=e.subtasks.every(t=>events.filter(x=>x.id===t.id).at(-1)?.status==='recognized');next(all?'recall-complete':'unverified')}};
-  setupSpeech(p.expected_cs,advance,{hidden:true});reveal(p.expected_cs,center,'Чехээр харах');micButton('Чехээр хэлэх');actions([],()=>advance('missed'));dock.append(el('p','Микрофоныг дарж хэлээрэй.','nine-status'))
+  setupSpeech(p.expected_cs,advance,{hidden:true});reveal(p.expected_cs,center,'Чехээр харах');micButton('Чехээр хэлэх');actions([],()=>advance('missed'));dock.append(el('p','Чехээр бүтнээр хэлээрэй.','nine-status'));const g=epoch;autoTimer=setTimeout(()=>{if(g===epoch)mic('auto')},180)
  }else{center.append(el('p','Энэ дасгалын төрөл үндсэн 9 алхамд зөвшөөрөгдөөгүй.','nine-translation'));dock.append(btn('Гарах',close,'primary'))}
  if(step===0)audioPackControl();
  }
