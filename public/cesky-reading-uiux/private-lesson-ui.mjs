@@ -216,9 +216,9 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   }
   clearTimeout(autoTimer);stopCapture();const current=speech,g=captureGeneration;
   const live=()=>g===captureGeneration&&speech===current&&dialog.open&&!document.hidden;
-  current.covered=[];paintSpeech([]);note('');
+  current.covered=[];paintSpeech([]);note('');current.transcript.textContent='';
   groqSession=startGroqSpeech(current.expected,{
-   onState(state){if(!live())return;activeMic(state==='listening'||state==='processing');if(state==='listening')current.transcript.textContent='Өгүүлбэрээ бүтнээр хэлээрэй.';else if(state==='processing')current.transcript.textContent='Таньж байна · үргэлжлүүлэн хэлж болно.';},
+   onState(state){if(!live())return;activeMic(state==='listening'||state==='processing');if(state==='listening'&&!current.covered.length&&!current.transcript.textContent)current.transcript.textContent='Өгүүлбэрээ бүтнээр хэлээрэй.';else if(state==='processing')current.transcript.textContent='Таньж байна · үргэлжлүүлэн хэлж болно.';},
    onUpdate(s,heard){if(!live())return;current.covered=s.confirmed;paintSpeech(s.confirmed,false);current.transcript.textContent=heard||'Яриа тод танигдсангүй.';},
    onComplete(s){if(!live())return;groqSession=null;current.covered=s.confirmed;paintSpeech(s.confirmed,false);current.transcript.textContent='Өгүүлбэр танигдлаа';const fn=current.onDone;delayed(()=>fn(assisted?'assisted':'recognized'));},
    onRetry(s,heard){if(!live())return;groqSession=null;paintSpeech(s.confirmed,false);current.transcript.textContent='Бүрэн танигдсангүй. Дахин хэлээрэй.';if(heard)addAttempt({target:current.expected,heard,missing:current.words.filter((_,i)=>!s.confirmed.includes(i))},'recognition');},
