@@ -319,6 +319,37 @@ try {
     await page.close();
   }
 
+  // Native progress module: delay account resolution, preserve queued progress and refuse lost local writes.
+  {
+    const p=await browser.newPage({viewport:{width:390,height:844}});
+    await mockSession(p);await p.goto(url,{waitUntil:'domcontentloaded'});await assertHomeLanding(p);
+    const result=await p.evaluate(async()=>{
+      const mod=await import('/cesky-reading-uiux/course-progress.mjs?v=forest17');
+      const original=window.fetch,originalSet=Storage.prototype.setItem;
+      let resolveAccount;const hold=new Promise(r=>resolveAccount=r);
+      let writes=0;
+      window.fetch=async(input,opts={})=>{
+       if(String(input)!=='/api/private-lessons/progress')return original(input,opts);
+       if(opts.method==='POST'){writes++;return new Response(JSON.stringify({error:'offline'}),{status:503});}
+       await hold;return new Response(JSON.stringify({uid:'progress-regression',lessons:{}}),{status:200});
+      };
+      mod.clearProgressSession();localStorage.removeItem('ahoj-course-progress-v1:progress-regression');
+      const event=[{id:'S1',status:'correct'}],init=mod.initProgress();
+      const blocked=!mod.progressSessionReady()&&!mod.saveProgress('L1',event,9);
+      resolveAccount();await init;
+      const ready=mod.progressSessionReady(),saved=mod.saveProgress('L1',event,9);
+      await mod.flushProgress();
+      const durable=JSON.parse(localStorage.getItem('ahoj-course-progress-v1:progress-regression')).pending.L1.events.length===1;
+      Storage.prototype.setItem=function(){throw Error('quota')};
+      const rejected=mod.saveProgress('L1',[...event,{id:'S2',status:'correct'}],9)===false;
+      const unchanged=mod.progressFor('L1').events.length===1;
+      Storage.prototype.setItem=originalSet;window.fetch=original;mod.clearProgressSession();
+      return {blocked,ready,saved,durable,rejected,unchanged,writes};
+    });
+    assert.ok(result.blocked&&result.ready&&result.saved&&result.durable&&result.rejected&&result.unchanged&&result.writes>0,JSON.stringify(result));
+    await p.close();console.log('PASS progress account readiness and durable offline queue');
+  }
+
   // Real dictionary tab, synthetic lesson data only, mobile overflow and expansion regression.
   for(const size of [{width:320,height:568},{width:390,height:844},{width:430,height:932}]){
     const p=await browser.newPage({viewport:size});const errors=[];p.on('pageerror',e=>errors.push(e.message));

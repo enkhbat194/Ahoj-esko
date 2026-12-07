@@ -1,4 +1,4 @@
-import {flushProgress} from './course-progress.mjs?v=coach1';
+import {flushProgress} from './course-progress.mjs?v=forest17';
 import {toMono16k} from './speech-pcm.mjs';
 export function pcmBase64(pcm){const bytes=new Uint8Array(pcm.length*2),dv=new DataView(bytes.buffer);for(let i=0;i<pcm.length;i++)dv.setInt16(i*2,Math.round(Math.max(-1,Math.min(.999969,pcm[i]))*32768),true);let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
 export function decodePCM(data){const s=atob(data);if(s.length%2||s.length>2*1024*1024)throw Error('Invalid audio');const out=new Float32Array(s.length/2);for(let i=0;i<out.length;i++){const n=s.charCodeAt(i*2)|(s.charCodeAt(i*2+1)<<8);out[i]=(n>=32768?n-65536:n)/32768}return out}

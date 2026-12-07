@@ -1,6 +1,6 @@
 import {inspectLessonPack,selectDraftLesson,evaluateObjective} from './lesson-data-adapter.mjs?v=forest13';
 import {saveLessonCards} from './lesson-cards.mjs?v=forest13';
-import {groupAlphabet} from './course-dashboard.mjs?v=forest15';
+import {groupAlphabet} from './course-dashboard.mjs?v=forest17';
 import {resolveTarget} from './prak-target.mjs';
 import {practiceFeedback} from './prak-feedback.mjs';
 import {capturePrak,assessBlob,loadPrak,decodeRecordedPCM} from './prak-capture.mjs?v=speech3';
@@ -78,7 +78,7 @@ export function mountPrivateLesson(root=document.body,{showLaunch=true,progress=
  function record(id,status){const core=lesson.steps[step]?.id===id;events.push({id,status,...(core&&Object.keys(review).length?{review:{...review}}:{})})}
  function addReview(kind){review[kind]=Math.min(100,(review[kind]||0)+1)}
  function addAttempt(a,kind='objective'){attempts.push(a);addReview(kind)}
- function next(status){if(busy)return;record(lesson.steps[step].id,status);step++;if(progress){const byId=new Map(events.map(e=>[e.id,e]));const prefix=lesson.steps.slice(0,step).map(e=>byId.get(e.id));progress.save(lesson.id,prefix,lesson.steps.length)}review={};page=0;assisted=false;missed=[];retrying=false;recallList=[];if(step>=lesson.steps.length)finish();else render()}
+ function next(status){if(busy)return;record(lesson.steps[step].id,status);if(progress){const byId=new Map(events.map(e=>[e.id,e]));const prefix=lesson.steps.slice(0,step+1).map(e=>byId.get(e.id));if(progress.save(lesson.id,prefix,lesson.steps.length)===false){events.pop();note('Ахиц хадгалагдсангүй. Төхөөрөмжийн хадгалалт, нэвтрэлтийг шалгаад дахин оролдоно уу.');return;}}step++;review={};page=0;assisted=false;missed=[];retrying=false;recallList=[];if(step>=lesson.steps.length)finish();else render()}
  function delayed(fn){busy=true;timer=setTimeout(()=>{busy=false;fn()},650)}
  // One capture owner at a time. Safari cannot pass a MediaStreamTrack to SpeechRecognition.
  // Native recognition has event status only; real amplitude is measured separately there.
