@@ -15,7 +15,7 @@ export class Model {
  get KaldiRecognizer(){
   const model=this;
   return class {
-   constructor(sampleRate){if(!model.ready)throw Error('Vosk загвар бэлэн биш');this.id='r'+(++model.next);this.handlers=new Map();model.recognizers.set(this.id,this);this.send('create',{sampleRate})}
+   constructor(sampleRate,grammar){if(!model.ready)throw Error('Vosk загвар бэлэн биш');this.id='r'+(++model.next);this.handlers=new Map();model.recognizers.set(this.id,this);this.send('create',{sampleRate,...(grammar===undefined?{}:{grammar})})}
    send(action,fields={},transfer=[]){model.worker.postMessage({action,recognizerId:this.id,...fields},transfer)}
    on(event,handler){this.handlers.set(event,handler)}
    setWords(value){this.send('set',{key:'words',value})}

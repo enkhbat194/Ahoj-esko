@@ -32,9 +32,33 @@ try{
     const {recognizeCoursePCM}=await import('/course-vosk.mjs');
     document.querySelector('#unload').click();
     const model=await loadVoskModel(Vosk,new URL('/vosk-assets/cs-direct-v1/manifest.json',location.href).href);
-    try{const pcm=new Float32Array(await (await fetch('/vosk-assets/fixture.f32')).arrayBuffer());return await recognizeCoursePCM(pcm,{getModel:async()=>model})}finally{model.terminate()}
+    try{
+     const pcm=new Float32Array(await (await fetch('/vosk-assets/fixture.f32')).arrayBuffer());
+     const baseline=await recognizeCoursePCM(pcm,{getModel:async()=>model});
+     const rows=[];
+     const cases=[['ahoj','ahoj'],['evo','ahoj evo'],['petre','čau petře'],['wrong','dobrý den'],['partial','ahoj'],['other','kočka spí']];
+     const grammar=['ahoj','ahoj evo','čau petře','dobrý den','dobrý večer','na shledanou','děkuji','prosím','kočka spí','ahoj nebo','časopis','[unk]'];
+     const norm=s=>String(s??'').normalize('NFC').toLocaleLowerCase('cs-CZ').match(/[\p{L}\p{N}]+/gu)?.join(' ')||'';
+     for(const [id,expected] of cases){
+      const response=await fetch('/vosk-assets/qa-'+id+'.f32');if(!response.ok)throw Error('Missing fixture '+id);
+      const samples=new Float32Array(await response.arrayBuffer());
+      const unrestricted=await recognizeCoursePCM(samples,{getModel:async()=>model});
+      const contextual=await recognizeCoursePCM(samples,{getModel:async()=>model,grammar});
+      rows.push({id,expected,unrestricted:unrestricted.text,contextual:contextual.text,baselineExact:norm(unrestricted.text)===expected,contextExact:norm(contextual.text)===expected,wordEvidence:contextual.words});
+     }
+     console.log('CONTEXT_DIAGNOSTIC',JSON.stringify(rows));
+     // Negative cases must not become the desired full answer merely because the grammar contains it.
+     return {...baseline,rows};
+    }finally{model.terminate()}
    });
    console.log(type.name(),'REAL VOSK',JSON.stringify(report));assert.ok(report.text.trim(),'empty transcript');
+   assert.equal(report.rows.length,6);
+   assert.ok(report.rows.every(r=>typeof r.contextual==='string'),'No contextual transcript');
+   const pos=report.rows.slice(0,3),neg=report.rows.slice(3);
+   const falseAccepts=neg.filter(r=>['ahoj evo','čau petře'].includes(String(r.contextual).trim().toLowerCase()));
+   console.log('CONTEXT_SUMMARY',type.name(),JSON.stringify({baseline:pos.filter(r=>r.baselineExact).length,context:pos.filter(r=>r.contextExact).length,negativeFalseAccepts:falseAccepts.length}));
+   assert.equal(falseAccepts.length,0,'Context falsely accepted unrelated or incomplete speech');
+   assert.equal(pos.filter(r=>r.contextExact).length,3,'Context must recognize all three synthetic positive fixtures before adoption');
   }catch(e){failed++;console.error(type.name(),e.stack||e)}finally{await browser?.close()}
  }
  assert.equal(failed,0,'browser runtime failures');

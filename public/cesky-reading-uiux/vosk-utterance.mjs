@@ -1,7 +1,7 @@
 // One recognizer per utterance. Each chunk has one result/partial acknowledgement.
 // FinalResult is sent only after all queued chunks have been processed.
-export function createVoskUtterance(model,{onPartial=()=>{},onResult=()=>{},onError=()=>{},now=()=>performance.now()}={}){
- const rec=new model.KaldiRecognizer(16000);
+export function createVoskUtterance(model,{onPartial=()=>{},onResult=()=>{},onError=()=>{},now=()=>performance.now(),grammar}={}){
+ const rec=grammar===undefined?new model.KaldiRecognizer(16000):new model.KaldiRecognizer(16000,grammar);
  let state='recording',pending=0,parts=[],words=[],firstPartialMs=null,stopAt=null,timer=null,finalSent=false;
  const started=now();
  function close(){clearTimeout(timer);try{rec.remove()}catch{}}

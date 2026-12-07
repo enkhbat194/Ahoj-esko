@@ -52,7 +52,12 @@ async function handle(d){
  }
  case 'create':{
   if(!model||recognizers.has(id))throw Error('Model/recognizer not ready');
-  const rec=new Vosk.Recognizer(model,d.sampleRate);recognizers.set(id,{rec,ptr:0,capacity:0});break;
+  let rec;
+  if(d.grammar!==undefined){
+   if(!Array.isArray(d.grammar)||d.grammar.length<2||d.grammar.length>32||!d.grammar.includes('[unk]')||d.grammar.some(x=>typeof x!=='string'||!x.trim()||x.length>200))throw Error('Invalid diagnostic grammar');
+   rec=new Vosk.Recognizer(model,d.sampleRate,JSON.stringify(d.grammar));
+  }else rec=new Vosk.Recognizer(model,d.sampleRate);
+  recognizers.set(id,{rec,ptr:0,capacity:0});break;
  }
  case 'set':{if(d.key==='words'){const r=recognizers.get(id);if(!r)throw Error('Recognizer not found');r.rec.SetWords(!!d.value)}break}
  case 'audioChunk':{
