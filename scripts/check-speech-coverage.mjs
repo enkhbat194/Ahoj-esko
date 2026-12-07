@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createSpeechCoverage} from '../public/cesky-reading-uiux/speech-coverage.mjs';
+const c=createSpeechCoverage('Dobrý den, jak se máte?');
+assert.deepEqual(c.partial('Dobrý jak').visible,[0,2]);assert.deepEqual(c.snapshot().confirmed,[]);
+assert.deepEqual(c.final('Dobrý jak','1').confirmed,[0,2]);assert.deepEqual(c.final('den se','2').confirmed,[0,1,2,3]);assert.equal(c.partial('máte').complete,false);assert.equal(c.final('máte','3').complete,true);
+const r=createSpeechCoverage('Ahoj Evo');assert.equal(r.final('ahoj ahoj','1').complete,false);assert.equal(r.final('ahoj evo','2').complete,true);
+const d=createSpeechCoverage('ano ano');d.final('ano','1');assert.equal(d.final('ano','2').complete,false);assert.equal(d.final('ano ano','3').complete,true);
+const w=createSpeechCoverage('Čau Petře');assert.equal(w.final('časopis hře','1').complete,false);assert.equal(w.final('váha je po','2').complete,false);
+const replay=createSpeechCoverage('dobrý den');replay.final('dobrý','same');assert.equal(replay.final('den','same').complete,false);
+console.log('PASS coverage, provisional rollback, repetitions, duplicate words, wrong text and replay');
