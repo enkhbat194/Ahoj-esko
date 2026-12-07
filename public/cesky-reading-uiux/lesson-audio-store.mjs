@@ -34,6 +34,26 @@ export function findCourseAudio(pack,queue,ids,text){
   }
   return null;
 }
+// Report locally installed, exact-ID/text audio, not static request status or mastery.
+export function courseAudioCoverage(pack,queue){
+  if(!pack||!queue)return null;
+  const ids=new Set();
+  for(const e of pack.entries??[]){
+    const q=queue.get(e.id);
+    if(q&&q.kind!=='phoneme_manual'&&q.text_cs===e.text_cs&&VOICES.has(e.voice)&&e.status==='GENERATED_TECHNICAL_CHECK_ONLY')ids.add(e.id);
+  }
+  return {matched:ids.size,requests:queue.size,unmatched:Math.max(0,queue.size-ids.size)};
+}
+// An audio request is not an asset. Only add a unique exact-text registered
+// request when the lesson has no explicit matching ID. Never substitute phonemes,
+// approximate text, or ambiguous requests.
+export function courseReferenceIds(queue,ids,text){
+  const explicit=Array.isArray(ids)?ids:[];
+  if(!queue||typeof text!=='string'||!text.trim())return explicit;
+  if(explicit.some(id=>queue.get(id)?.text_cs===text&&queue.get(id)?.kind!=='phoneme_manual'))return explicit;
+  const matches=[...queue.values()].filter(q=>q.kind!=='phoneme_manual'&&q.text_cs===text);
+  return matches.length===1?[...new Set([...explicit,matches[0].id])]:explicit;
+}
 function storage(mode,op){return new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB,1);
   req.onupgradeneeded=()=>req.result.createObjectStore('packs');
