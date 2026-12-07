@@ -5,7 +5,7 @@ import {renderLessonCards} from './lesson-cards.mjs?v=forest13';
 import {renderDictionaryView} from './course-dictionary.mjs?v=forest16';
 import {mountPrivateLesson} from './private-lesson-ui.mjs?v=forest21';
 import {ensureCourseAudio,watchCourseAudio} from './lesson-audio-store.mjs?v=3';
-import {groupAlphabet} from './course-dashboard.mjs?v=forest17';
+import {groupAlphabet} from './course-dashboard.mjs?v=forest21';
 let progressOff=null,pack=null, runner=null, pending=null, progressPending=null, level='A0', moduleId=null, lessonByModule=new Map();
 const levels=['A0','A1','A2','B1','B2'];
 const element=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node};
