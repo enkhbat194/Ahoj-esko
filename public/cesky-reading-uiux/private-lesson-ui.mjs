@@ -1,11 +1,11 @@
 import {inspectLessonPack,selectDraftLesson,evaluateObjective} from './lesson-data-adapter.mjs?v=forest13';
 import {saveLessonCards} from './lesson-cards.mjs?v=forest13';
-import {groupAlphabet} from './course-dashboard.mjs?v=forest1';
+import {groupAlphabet} from './course-dashboard.mjs?v=forest15';
 import {resolveTarget} from './prak-target.mjs';
 import {practiceFeedback} from './prak-feedback.mjs';
 import {capturePrak,assessBlob,loadPrak,decodeRecordedPCM} from './prak-capture.mjs?v=speech3';
 import {isCourseVoskReady,loadCourseVosk,recognizeCoursePCM} from './course-vosk.mjs?v=speech3';
-import {cachedCourseAudio,loadCourseAudio,installCourseAudio,findCourseAudio,ensureCourseAudio,watchCourseAudio} from './lesson-audio-store.mjs?v=2';
+import {cachedCourseAudio,loadCourseAudio,installCourseAudio,findCourseAudio,ensureCourseAudio,watchCourseAudio,courseReferenceIds} from './lesson-audio-store.mjs?v=3';
 
 export const speechWords = text => String(text??'').normalize('NFC').toLocaleLowerCase('cs-CZ').match(/[\p{L}\p{N}]+/gu)??[];
 export function alignSpeech(expected,heard){
@@ -121,10 +121,19 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   const g=epoch,k=playbackGeneration,valid=()=>g===epoch&&k===playbackGeneration&&!busy&&!document.hidden;
   const done=()=>{if(!valid())return;audioPlaying=false;releaseCoursePlayer();note('');if(speech)meterIdle('Ярихад бэлэн');if(after)autoTimer=setTimeout(()=>{if(valid())after('auto')},350)};
   const fail=()=>{if(!valid())return;audioPlaying=false;releaseCoursePlayer();if(speech)meterIdle('Микрофон хүлээж байна');note('Аудио тоглуулж чадсангүй. Сонсох товчийг дахин дарна уу.')};
-  const pack=cachedCourseAudio()||await loadCourseAudio().catch(()=>null);if(!valid())return;
-  const hit=findCourseAudio(pack,index?.audio,ids,text);
+  let pack=cachedCourseAudio()||await loadCourseAudio().catch(()=>null);if(!valid())return;
+  // Leave the alphabet/CD1 path unchanged. Normal lessons use registered MP3 only.
+  const normal=lesson?.alphabet!==true;
+  const exactIds=normal?courseReferenceIds(index?.audio,ids,text):ids;
+  if(normal&&!pack){
+   note('Хичээлийн аудио татаж, шалгаж байна…');
+   try{pack=await ensureCourseAudio(index.audio)}catch(err){if(valid())note('Аудио бэлэн биш: '+err.message);return}
+   if(!valid())return;
+  }
+  const hit=findCourseAudio(pack,index?.audio,exactIds,text);
   if(speech)meterIdle('Жишээ дуу тоглож байна');
   if(hit){courseURL=URL.createObjectURL(hit.blob);coursePlayer=document.createElement('audio');coursePlayer.preload='auto';coursePlayer.src=courseURL;coursePlayer.onended=done;coursePlayer.onerror=fail;audioPlaying=true;note('Бэлэн аудио · '+hit.voice.split('-').at(-1));try{await coursePlayer.play()}catch{fail()}return}
+  if(normal){if(speech)meterIdle('Баталгаатай ID-тай аудио байхгүй');note('Энэ хэллэгийн бэлэн MP3 холбогдоогүй. Дахин сонсох эсвэл алгасах боломжтой.');return}
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){note('Аудио тоглуулах боломжгүй. Микрофоныг дарж болно.');return}
   const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith('cs'));if(!v){note('Чех TTS хоолой олдсонгүй. Микрофоныг дарж оролдоно уу.');return}
   const u=new SpeechSynthesisUtterance(text);u.lang='cs-CZ';u.voice=v;u.rate=.88;audioPlaying=true;u.onend=done;u.onerror=fail;note('Нөөц · төхөөрөмжийн TTS (бэлэн MP3 байхгүй)');window.speechSynthesis.speak(u);

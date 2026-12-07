@@ -16,3 +16,14 @@ const bad=clone(pack);bad.lessons[0].exercises.splice(7,1);assert.ok(inspectLess
 const missing=clone(pack);delete missing.lessons[0].exercises[7].question_cs;assert.deepEqual(auditNineStepLessons(missing).missingDialogue,[id]);
 assert.deepEqual(cleanCardPairs([{cs:' Ahoj ',mn:'Сайн уу'},{cs:'Ahoj',mn:'Сайн уу'},{cs:'',mn:'x'}]),[{cs:'Ahoj',mn:'Сайн уу'}]);
 console.log('PASS nine-step projection and card dedupe');
+
+import {courseReferenceIds,courseAudioCoverage,findCourseAudio} from '../public/cesky-reading-uiux/lesson-audio-store.mjs';
+const aq=new Map([['a',{id:'a',text_cs:'Ahoj!',kind:'sentence'}],['b',{id:'b',text_cs:'Čau!',kind:'sentence'}],['p',{id:'p',text_cs:'Ahoj!',kind:'phoneme_manual'}],['x',{id:'x',text_cs:'Čau!',kind:'sentence'}]]);
+assert.deepEqual(courseReferenceIds(aq,[],'Ahoj!'),['a']);
+assert.deepEqual(courseReferenceIds(aq,[],'Čau!'),[]);
+assert.deepEqual(courseReferenceIds(aq,[],'Ahoj'),[]);
+assert.deepEqual(courseReferenceIds(aq,['b'],'Čau!'),['b']);
+const ap={file:new Blob(['123']),start:0,entries:[{id:'a',text_cs:'Ahoj!',voice:'cs-CZ-Chirp3-HD-Sulafat',status:'GENERATED_TECHNICAL_CHECK_ONLY',offset:0,size:3},{id:'b',text_cs:'WRONG',voice:'cs-CZ-Chirp3-HD-Iapetus',status:'GENERATED_TECHNICAL_CHECK_ONLY'},{id:'p',text_cs:'Ahoj!',voice:'cs-CZ-Chirp3-HD-Sulafat',status:'GENERATED_TECHNICAL_CHECK_ONLY'}]};
+assert.deepEqual(courseAudioCoverage(ap,aq),{matched:1,requests:4,unmatched:3});assert.equal(courseAudioCoverage(null,aq),null);
+assert.equal(findCourseAudio(ap,aq,['a'],'Ahoj!').id,'a');assert.equal(findCourseAudio(ap,aq,['b'],'Čau!'),null);assert.equal(findCourseAudio(ap,aq,['p'],'Ahoj!'),null);
+console.log('PASS exact course audio IDs and installed coverage');
