@@ -218,7 +218,7 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
   current.covered=[];paintSpeech([]);note('');
   azureSession=startAzureSpeech(current.expected,{
    onState(state){if(!live())return;activeMic(state==='listening');if(state==='connecting')current.transcript.textContent='Микрофон холбож байна…';else if(state==='listening')current.transcript.textContent='Өгүүлбэрээ бүтнээр хэлээрэй.';},
-   onUpdate(s,heard,final){if(!live())return;current.covered=s.confirmed;paintSpeech(s.visible,false);current.transcript.textContent=heard||'Сонсож байна…';},
+   onUpdate(s,heard,final){if(!live())return;current.covered=s.confirmed;if(current.hidden&&s.visible.length)current.target.hidden=false;paintSpeech(s.visible,false);current.transcript.textContent=heard||'Сонсож байна…';},
    onComplete(s){if(!live())return;azureSession=null;current.covered=s.confirmed;paintSpeech(s.confirmed,false);current.transcript.textContent='Өгүүлбэр танигдлаа';const fn=current.onDone;delayed(()=>fn(assisted?'assisted':'recognized'));},
    onRetry(s,heard){if(!live())return;azureSession=null;paintSpeech(s.confirmed,false);current.transcript.textContent='Бүрэн танигдсангүй. Дахин хэлээрэй.';if(heard)addAttempt({target:current.expected,heard,missing:current.words.filter((_,i)=>!s.confirmed.includes(i))},'recognition');},
    onError(code){if(!live())return;azureSession=null;current.transcript.textContent=code==='LOGIN_REQUIRED'?'Дахин нэвтэрнэ үү.':code==='STT_LIMIT'?'Яриа таних эрх түр хязгаарлагдсан.':code==='AZURE_UNAVAILABLE'?'Azure Speech холболт бэлэн биш.':code==='MIC_OR_NETWORK'?'Микрофоны эрх эсвэл сүлжээг шалгана уу.':'Онлайн танилт тасарлаа. Дахин оролдоорой.';}
