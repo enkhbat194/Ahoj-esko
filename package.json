@@ -11,7 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit && node scripts/check-cesky-uiux.mjs && node scripts/check-alphabet-a0.mjs && npm run qa:vosk && node scripts/check-prak-course.mjs && node scripts/check-retired-model-cleanup.mjs && node scripts/check-firebase-course-auth.mjs && node --check public/cesky-reading-uiux/course-auth.mjs && node --check public/cesky-reading-uiux/main-lesson-catalog.mjs && node scripts/check-course-progress.mjs && node --check public/cesky-reading-uiux/course-progress.mjs && node --check public/cesky-reading-uiux/private-lesson-ui.mjs && node scripts/check-live-tutor.mjs && node --check public/cesky-reading-uiux/gemini-live-tutor.mjs && node --check public/cesky-reading-uiux/app-auth-gate.mjs && node scripts/check-lesson-nine.mjs && node --check public/cesky-reading-uiux/lesson-cards.mjs && node scripts/check-groq-course-speech.mjs",
     "qa:alphabet": "node scripts/check-alphabet-a0.mjs",
-    "prebuild": "node scripts/prepare-vosk-assets.mjs",
+    "prebuild": "node scripts/prepare-vosk-assets.mjs && node scripts/check-groq-live.mjs",
     "qa:vosk": "node scripts/check-vosk-utterance.mjs && node scripts/check-vosk-loader.mjs"
   },
   "dependencies": {
