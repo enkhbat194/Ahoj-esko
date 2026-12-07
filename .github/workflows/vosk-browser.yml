@@ -1,5 +1,11 @@
 name: Vosk real browser diagnostics
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/vosk-mem/**'
+      - 'scripts/check-vosk-real.mjs'
+      - 'public/cesky-reading-uiux/vosk-*.mjs'
   push:
     branches: [main]
     paths:
@@ -31,4 +37,10 @@ jobs:
           sudo apt-get install -y -qq espeak-ng ffmpeg
           espeak-ng -v cs -s 140 -w /tmp/czech.wav 'Dobrý den. Jak se máte?'
           ffmpeg -v error -y -i /tmp/czech.wav -ac 1 -ar 16000 -f f32le public/cesky-reading-uiux/vosk-assets/fixture.f32
+          for pair in 'ahoj|Ahoj!' 'evo|Ahoj, Evo!' 'petre|Čau, Petře!' 'wrong|Dobrý den.' 'partial|Ahoj!' 'other|Kočka spí.'; do
+            name="${pair%%|*}"
+            phrase="${pair#*|}"
+            espeak-ng -v cs -s 140 -w "/tmp/qa-$name.wav" "$phrase"
+            ffmpeg -v error -y -i "/tmp/qa-$name.wav" -ac 1 -ar 16000 -f f32le "public/cesky-reading-uiux/vosk-assets/qa-$name.f32"
+          done
       - run: node scripts/check-vosk-real.mjs
