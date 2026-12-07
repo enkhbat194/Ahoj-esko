@@ -33,3 +33,15 @@ const dict=dictionaryEntries({lessons:[{id:'A0-M02-L01',exercises:[{term_cs:'alt
 const alt=dict.find(e=>e.cs==='alternativa');assert.equal(alt.senses.length,2);assert.equal(alt.senses[0].examples.length,1);
 assert.equal(searchDictionary(dict,'cau','term')[0].cs,'Čau');assert.equal(searchDictionary(dict,'сонголт','term')[0].cs,'alternativa');assert.equal(searchDictionary(dict,'','phrase').length,1);
 console.log('PASS grouped dictionary senses and ranked search');
+
+import {alignCourseSpeech,alignSpeech} from '../public/cesky-reading-uiux/private-lesson-ui.mjs';
+for(const [target,heard,valid] of [
+ ['Ahoj!','ahoj ahoj',true],['Ahoj!','AHOJ',true],['Ahoj!','ahoj ahoj ahoj',true],
+ ['Dobrý den','dobrý den dobrý den',true],['Dobrý den','dobrý',false],
+ ['Dobrý den','den dobrý',false],['Ahoj!','ahoj kočka',false],['Dobrý den','dobrý den ahoj',false],
+ ['Dobrý den','dobry den',false],['Ahoj!','',false],['Ahoj!','kočka',false],
+ ['ano ano','ano',false],['ano ano','ano ano',true],['Dobrý den','dobrý den dobrý',false]
+])assert.equal(alignCourseSpeech(target,heard).exact,valid,JSON.stringify([target,heard]));
+assert.deepEqual(alignCourseSpeech('Ahoj!','ahoj ahoj').matched,[0]);
+assert.equal(alignSpeech('Ahoj!','ahoj ahoj').exact,false,'Alphabet strict evaluator unchanged');
+console.log('PASS repeated complete course utterance and strict wrong/missing words');
