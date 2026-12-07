@@ -399,40 +399,32 @@ const pack={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[{id:
     await d.getByRole('button',{name:'Хичээлээс гарах',exact:true}).click();assert.deepEqual(errors,[]);await p.close();console.log('PASS nine-step runner '+size.width+'x'+size.height)
   }
 
-  // Normal nine-step speech: cold Vosk model, single capture, mismatch, exact transcript, and cancel.
-  // Synthetic recorder and recognizer responses; not Czech acoustic quality.
+  // Normal course API speech: synthetic recording, API response, no local Vosk load.
   {
     const p=await browser.newPage({viewport:{width:390,height:844}});
-    await mockSession(p);
+    await mockSession(p);await p.addInitScript(()=>{window.confirm=()=>true});
     await p.route("**/api/private-lessons/audio/course",r=>r.fulfill({status:503,body:"{}"}));
-    await p.route("**/course-vosk.mjs?v=speech3",r=>r.fulfill({contentType:"application/javascript",body:
-      "let ready=false,pending;export const isCourseVoskReady=()=>ready;export function loadCourseVosk(){if(!pending)pending=new Promise(r=>{window.__finishColdModel=()=>{ready=true;r()}});return pending}export async function recognizeCoursePCM(pcm,{signal}={}){await loadCourseVosk();if(signal?.aborted)throw new DOMException('abort','AbortError');return {text:window.__courseHeard||''}}"}));
-    await p.route("**/prak-capture.mjs?v=speech3",r=>r.fulfill({contentType:"application/javascript",body:
-      "export function loadPrak(){return Promise.resolve()}export async function assessBlob(){throw Error('Prak must not score normal lessons')}export function capturePrak({onState}){let resolve;const result=new Promise(r=>resolve=r);window.__courseCaptures=(window.__courseCaptures||0)+1;onState('recording');return {result,stop(){resolve(new Blob(['test']))},cancel(){window.__courseCancels=(window.__courseCancels||0)+1;resolve(null)}}}export async function decodeRecordedPCM(){return new Float32Array(1600)}"}));
+    await p.route("**/course-vosk.mjs?v=speech3",r=>r.fulfill({contentType:"application/javascript",body:"export const isCourseVoskReady=()=>false;export function loadCourseVosk(){throw Error('Vosk must not load for normal lessons')}export function recognizeCoursePCM(){throw Error('Vosk must not run')}"}));
+    await p.route("**/prak-capture.mjs?v=speech3",r=>r.fulfill({contentType:"application/javascript",body:"export function loadPrak(){return Promise.resolve()}export async function assessBlob(){throw Error('Prak must not score normal lessons')}export function capturePrak({onState}){let resolve;const result=new Promise(r=>resolve=r);window.__courseCaptures=(window.__courseCaptures||0)+1;onState('recording');return {result,stop(){resolve(new Blob(['test']))},cancel(){window.__courseCancels=(window.__courseCancels||0)+1;resolve(null)}}}export async function decodeRecordedPCM(){return new Float32Array(6400).fill(.03)}"}));
+    let text='váha je po',calls=0,fail=false;
+    await p.route("**/api/private-lessons/speech",async r=>{
+      calls++;const data=r.request().postDataBuffer();assert.equal(r.request().headers()['content-type'],'audio/wav');assert.equal(data.length,12844);assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.readUInt32LE(24),16000);
+      await r.fulfill({status:fail?503:200,contentType:'application/json',body:JSON.stringify(fail?{error:'STT_UNAVAILABLE'}:{text})});
+    });
     await p.goto(url,{waitUntil:'domcontentloaded'});await assertHomeLanding(p);
-    await p.evaluate(async()=>{
-      const id='A0-QA-NINE-L01',core=['E06','E06','E06','E06','E10','E14','E15','E19','E23'];
-      const steps=core.map((exercise_id,i)=>({id:id+'-S'+(i+1),lesson_id:id,step:i+1,exercise_id,cs:'Dobrý den',mn:'Өдрийн мэнд',expected_cs:'Dobrý den'}));
-      steps[8].subtasks=Array.from({length:3},()=>({expected_cs:'Dobrý den',prompt_mn:'Өдрийн мэнд',display_policy:'MN_ONLY_CS_ON_REQUEST'}));
+    await p.evaluate(async()=>{const id='A0-QA-NINE-L01',core=['E06','E06','E06','E06','E10','E14','E15','E19','E23'];
+      const steps=core.map((exercise_id,i)=>({id:id+'-S'+(i+1),lesson_id:id,step:i+1,exercise_id,cs:'Ahoj, Evo!',mn:'Сайн уу, Эва!',expected_cs:'Ahoj, Evo!'}));
+      steps[8].subtasks=Array.from({length:3},()=>({expected_cs:'Ahoj, Evo!',prompt_mn:'Сайн уу',display_policy:'MN_ONLY_CS_ON_REQUEST'}));
       const pack={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[],lessons:[{id,objective_mn:'QA',exercises:steps}]};
-      const {mountPrivateLesson}=await import('/cesky-reading-uiux/private-lesson-ui.mjs?v=forest19');mountPrivateLesson(document.body,{showLaunch:false}).open(pack,id);
+      const {mountPrivateLesson}=await import('/cesky-reading-uiux/private-lesson-ui.mjs?v=forest20');mountPrivateLesson(document.body,{showLaunch:false}).open(pack,id);
     });
     const d=p.locator('dialog.ah-private.ah-nine[open]');await d.waitFor();
-    await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();
-    assert.equal(await p.evaluate(()=>window.__courseCaptures),1,'First tap during cold load must record');
-    await d.locator('.round-mic').click();
-    await d.getByText('Яриа таних загвар бэлтгэж байна · бичлэг хадгалагдсан…',{exact:true}).waitFor();
-    await p.evaluate(()=>{window.__courseHeard='Dobrý';window.__finishColdModel()});
-    await d.getByText('Дахин хэлээрэй',{exact:true}).waitFor();
-    assert.equal(await d.locator('.nine-count').innerText(),'1/9');
-    await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();await p.evaluate(()=>{window.__courseHeard='Dobrý den Dobrý den'});
-    await d.locator('.round-mic').click();await d.locator('.nine-count').filter({hasText:'2/9'}).waitFor();
-    await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();
-    await p.evaluate(()=>{window.__courseHeard='Dobrý den ahoj'});await d.locator('.round-mic').click();
-    await d.getByText('Дахин хэлээрэй',{exact:true}).waitFor();assert.equal(await d.locator('.nine-count').innerText(),'2/9');
-    await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();
-    await d.getByRole('button',{name:'Хичээлээс гарах',exact:true}).click();assert.equal(await p.evaluate(()=>window.__courseCancels),1);
-    await p.close();console.log('PASS cold Vosk first tap, mismatch, exact transcript and cancellation');
+    async function speak(){await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();await d.locator('.round-mic').click()}
+    await speak();await d.getByText('Дахин хэлээрэй',{exact:true}).waitFor();assert.equal(await d.locator('.nine-count').innerText(),'1/9');
+    fail=true;await speak();await d.getByText('Онлайн яриа танилт боломжгүй. Сүлжээг шалгана уу.',{exact:true}).waitFor();assert.equal(await d.locator('.nine-count').innerText(),'1/9');
+    fail=false;text='ahoj evo ahoj evo';await speak();await d.locator('.nine-count').filter({hasText:'2/9'}).waitFor();assert.equal(calls,3);
+    await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();await d.getByRole('button',{name:'Хичээлээс гарах',exact:true}).click();assert.equal(await p.evaluate(()=>window.__courseCancels),1);assert.equal(calls,3);
+    await p.close();console.log('PASS online course speech, bad transcript, API failure, repetition and cancel');
   }
 
   // Test the actual course runner with a tiny synthetic pack and simulated PCM.
