@@ -55,7 +55,7 @@ export function openDashboard(){
   const release=el('section');release.append(el('h3','Аппын хувилбар'));const version=el('p','Ачаалсан UI: '+APP_VERSION);const remote=el('p','Серверийг шалгаж байна…','muted');const versionStatus=el('p','','muted');versionStatus.setAttribute('role','status');
   const check=button('Шинэчлэлт шалгах',()=>checkVersion(),'wide');const reload=button('Шинэ хувилбар ачаалах',()=>reloadApp(),'primary');release.append(version,remote,versionStatus,check,reload);
   const data=el('section');data.append(el('h3','Аппад холбогдсон бодит дата'));const dataStatus=el('p','Уншиж байна…','muted');dataStatus.setAttribute('role','status');const stats=el('div');const refresh=button('Дата дахин шалгах',()=>loadData(),'wide');data.append(dataStatus,stats,refresh);
-  const models=el('section');models.append(el('h3','Яриа ба дуудлага'),el('p','Prak · дуудлагын зөвлөмж'),el('p','Vosk · хэллэг таних','muted'));
+  const models=el('section');models.append(el('h3','Яриа ба дуудлага'),el('p','Azure Speech · үндсэн хичээлийн шууд танилт'),el('p','CD1 болон уншлагын хуучин горим тусдаа','muted'));
   const cleanupStatus=el('p','','muted');cleanupStatus.hidden=true;models.append(cleanupStatus);
   const phonetics=el('section');phonetics.append(el('h3','Авианы сан'),button('Сонсох',openPhonetics,'wide'));
   const details=el('details');details.append(el('summary','Сургалтын сангийн мэдээлэл'),data);
