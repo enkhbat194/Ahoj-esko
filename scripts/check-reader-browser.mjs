@@ -411,7 +411,7 @@ const pack={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[{id:
     window.__groqSpeak=()=>{const node=window.__groqNode;for(let i=0;i<5;i++)node.port.onmessage({data:new Float32Array(1600).fill(.05)});for(let i=0;i<6;i++)node.port.onmessage({data:new Float32Array(1600)})};
    });
    await p.route("**/lesson-audio-store.mjs?v=3",r=>r.fulfill({contentType:'application/javascript',body:
-    "const pack={entries:[]};export const cachedCourseAudio=()=>pack,loadCourseAudio=async()=>pack,ensureCourseAudio=async()=>pack,installCourseAudio=async()=>pack,courseReferenceIds=()=>[],courseAudioCoverage=()=>null,getCourseAudioStatus=()=>({phase:'ready'});export function watchCourseAudio(fn){fn({phase:'ready'});return ()=>{}}export function findCourseAudio(){return {blob:new Blob(['synthetic'],{type:'audio/mpeg'}),voice:'synthetic-test'}}"}));
+    "const pack={entries:[]};export const cachedCourseAudio=()=>pack,loadCourseAudio=async()=>pack,ensureCourseAudio=async()=>pack,installCourseAudio=async()=>pack,courseReferenceIds=()=>[],courseAudioCoverage=()=>null,getCourseAudioStatus=()=>({phase:'ready'});export function watchCourseAudio(fn){fn({phase:'ready'});return ()=>{}}export function findCourseAudio(){const b=new ArrayBuffer(32044),v=new DataView(b);for(const [o,t] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));v.setUint32(4,32036,true);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);v.setUint32(40,32000,true);return {blob:new Blob([b],{type:'audio/wav'}),voice:'synthetic-test'}}"}));
    let calls=0,reply='ahoj',fail=false;
    await p.route("**/api/private-lessons/speech",r=>{calls++;const data=r.request().postDataBuffer();assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.readUInt32LE(24),16000);return r.fulfill({status:fail?503:200,contentType:'application/json',body:JSON.stringify(fail?{error:'STT_UNAVAILABLE'}:{text:reply})})});
    await p.goto(url,{waitUntil:'domcontentloaded'});await assertHomeLanding(p);
@@ -426,7 +426,7 @@ const pack={schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',audio_queue:[{id:
    await p.evaluate(()=>window.__groqSpeak());await d.locator('.recognized').waitFor();assert.equal(await d.locator('.recognized').count(),1);
    reply='váha je po';await p.evaluate(()=>window.__groqSpeak());await d.getByText('váha je po',{exact:true}).waitFor();assert.equal(await d.locator('.recognized').count(),1);
    reply='evo';await p.evaluate(()=>window.__groqSpeak());await d.locator('.nine-count').filter({hasText:'2/9'}).waitFor();assert.equal(calls,3);assert.equal(await p.evaluate(()=>window.__micStarts),1);
-   await p.waitForFunction(()=>window.__referencePlays.length===2);assert.equal(await d.locator('.recognized').count(),0);
+   await p.waitForFunction(()=>window.__referencePlays.length===2&&typeof window.__referencePlays[1].onended==='function');assert.equal(await d.locator('.recognized').count(),0);
    fail=true;await p.evaluate(()=>window.__referencePlays[1].onended?.());await d.locator('.round-mic[data-active=true]').waitFor();await p.evaluate(()=>window.__groqSpeak());
    await d.getByText('Groq Speech холболт бэлэн биш.',{exact:true}).waitFor();assert.equal(await d.locator('.nine-count').innerText(),'2/9');
    fail=false;await d.locator('.round-mic').click();await d.locator('.round-mic[data-active=true]').waitFor();
