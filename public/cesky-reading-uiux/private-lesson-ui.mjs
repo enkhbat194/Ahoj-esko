@@ -319,4 +319,4 @@ function signalLevel(rms){const db=20*Math.log10(Math.max(Number.isFinite(rms)?r
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open){clearTimeout(autoTimer);stopCapture();stopPlayback();meterIdle('Микрофон түр зогссон')}});
  launch.onclick=()=>{dialog.showModal();index?pick():load()};return {dialog,launch,open};
 }
-if(new URLSearchParams(location.search).get('privateLesson')==='1')mountPrivateLesson();
+if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('privateLesson')==='1')mountPrivateLesson();
