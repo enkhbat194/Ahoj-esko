@@ -27,3 +27,9 @@ const ap={file:new Blob(['123']),start:0,entries:[{id:'a',text_cs:'Ahoj!',voice:
 assert.deepEqual(courseAudioCoverage(ap,aq),{matched:1,requests:4,unmatched:3});assert.equal(courseAudioCoverage(null,aq),null);
 assert.equal(findCourseAudio(ap,aq,['a'],'Ahoj!').id,'a');assert.equal(findCourseAudio(ap,aq,['b'],'Čau!'),null);assert.equal(findCourseAudio(ap,aq,['p'],'Ahoj!'),null);
 console.log('PASS exact course audio IDs and installed coverage');
+
+import {dictionaryEntries,searchDictionary} from '../public/cesky-reading-uiux/course-dictionary.mjs';
+const dict=dictionaryEntries({lessons:[{id:'A0-M02-L01',exercises:[{term_cs:'alternativa',term_mn:'өөр хувилбар',cs:'Jiná alternativa.',mn:'Өөр хувилбар.'},{term_cs:'Alternativa',term_mn:'сонголт'},{term_cs:'alternativa',term_mn:'өөр хувилбар'},{term_cs:'Čau',term_mn:'сайн уу'}]}]});
+const alt=dict.find(e=>e.cs==='alternativa');assert.equal(alt.senses.length,2);assert.equal(alt.senses[0].examples.length,1);
+assert.equal(searchDictionary(dict,'cau','term')[0].cs,'Čau');assert.equal(searchDictionary(dict,'сонголт','term')[0].cs,'alternativa');assert.equal(searchDictionary(dict,'','phrase').length,1);
+console.log('PASS grouped dictionary senses and ranked search');

@@ -1,11 +1,18 @@
 name: Ahoj Czech Reader Browser QA
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/cesky-reading-uiux/course-dictionary.mjs'
+      - 'public/cesky-reading-uiux/main-lesson-catalog.mjs'
+      - 'scripts/check-reader-browser.mjs'
   push:
     branches: [main]
     paths:
       - .github/workflows/reader-browser.yml
       - scripts/check-reader-browser.mjs
+      - public/cesky-reading-uiux/course-dictionary.mjs
       - public/cesky-reading-uiux/reader-experience.js
       - public/cesky-reading-uiux/reader-experience.css
       - public/cesky-reading-uiux/index.html

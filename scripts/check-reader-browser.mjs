@@ -319,6 +319,34 @@ try {
     await page.close();
   }
 
+  // Real dictionary tab, synthetic lesson data only, mobile overflow and expansion regression.
+  for(const size of [{width:320,height:568},{width:390,height:844},{width:430,height:932}]){
+    const p=await browser.newPage({viewport:size});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+    await mockSession(p);
+    await p.unroute("**/api/private-lessons/pack");
+    const words=[['alternativa','өөр хувилбар','Jiná alternativa.','Өөр хувилбар.'],['alternativa','сонголт','Máme alternativu.','Бид сонголттой.'],['Čau','сайн уу','Čau, Evo!','Сайн уу, Эва!'],['adresa','хаяг','Moje adresa.','Миний хаяг.']];
+    const modules=Array.from({length:71},(_,i)=>({id:i===0?'A0-M01':'A0-Q'+i,level:'A0',title_cs:'QA',title_mn:'QA'}));
+    const lessons=[];
+    const letters='A Á M E L P I Í T O K S U Ú Ů B D N V J R C Č Z Š Ž Ř Ď Ť Ň É Ě H Y Ý Ch Ó F G Q W X'.split(' ');
+    for(let j=0;j<6;j++){const id='A0-M01-L'+j,alphabet=letters.slice(j*7,j*7+7).map((letter,k)=>({id:id+'-A'+k,letter}));lessons.push({id,alphabet,exercises:alphabet.flatMap(a=>Array.from({length:6},(_,i)=>({id:a.id+'-S'+i,lesson_id:id})))})}
+    for(let j=0;j<420;j++){const id='A0-Q'+(1+Math.floor(j/6))+'-L'+(j%6),core=['E06','E06','E06','E06','E10','E14','E15','E19','E23'];const exercises=core.map((exercise_id,i)=>({id:id+'-S'+i,lesson_id:id,step:i+1,exercise_id}));for(let i=1;i<4;i++)exercises[i].expected_cs='QA';exercises[8].subtasks=[1,2,3].map(i=>({expected_cs:'QA',prompt_mn:'QA',display_policy:'MN_ONLY_CS_ON_REQUEST'}));if(j<words.length){const [term_cs,term_mn,cs,mn]=words[j];Object.assign(exercises[1],{term_cs,term_mn,cs,mn})}lessons.push({id,exercises})}
+    await p.route("**/api/private-lessons/pack",r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({schema:'AHOJ_PHASE4_COMPATIBLE_WITH_SOURCE_LOOKUP',modules,lessons,audio_queue:[]})}));
+    await p.route("**/api/private-lessons/progress",r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({uid:'dict-test',lessons:{}})}));
+    await p.goto(url,{waitUntil:'domcontentloaded'});await assertHomeLanding(p);await p.locator('[data-tab="dictionary"]').click();
+    const entries=p.locator('.dict-entry');await entries.first().waitFor();assert.equal(await entries.count(),3);
+    const alt=entries.filter({has:p.locator('strong',{hasText:'alternativa'})});assert.equal(await alt.count(),1);assert.equal(await alt.locator('.dict-detail').isVisible(),false);
+    await alt.locator('.dict-toggle').click();assert.equal(await alt.locator('.dict-meaning').count(),2);assert.equal(await alt.locator('.dict-detail').isVisible(),true);
+    const bounds=await p.locator('.dict-entry').evaluateAll(nodes=>nodes.map(n=>({top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom,width:n.clientWidth,scroll:n.scrollWidth})));
+    for(let i=0;i<bounds.length;i++){assert.ok(bounds[i].scroll<=bounds[i].width+1);if(i)assert.ok(bounds[i].top>=bounds[i-1].bottom-1,'Dictionary entries overlap')}
+    assert.ok(await alt.locator('.dict-detail').evaluate(n=>n.getBoundingClientRect().bottom<=n.closest('.dict-entry').getBoundingClientRect().bottom+1),'Translation clips outside entry');
+    if(size.width===390)await p.screenshot({path:'test-artifacts/dictionary-expanded-390.png'});
+    await alt.getByRole('button',{name:'Карт +',exact:true}).first().click();await alt.getByRole('button',{name:'Хадгаллаа',exact:true}).waitFor();
+    const search=p.getByRole('searchbox',{name:'Толь хайх'});await search.fill('cau');assert.equal(await entries.count(),1);assert.equal(await entries.locator('strong').innerText(),'Čau');
+    await search.fill('хаяг');assert.equal(await entries.count(),1);assert.equal(await entries.locator('strong').innerText(),'adresa');
+    await search.fill('');await p.getByRole('button',{name:'Өгүүлбэр',exact:true}).click();assert.equal(await entries.count(),4);
+    assert.deepEqual(errors,[]);await p.close();console.log('PASS actual dictionary tab '+size.width+'x'+size.height);
+  }
+
   // Nine-step core runner: real DOM navigation with synthetic course content, not acoustic QA.
   for(const size of [{width:320,height:568},{width:390,height:844},{width:430,height:932}]){
     const p=await browser.newPage({viewport:size});const errors=[];p.on('pageerror',e=>errors.push(e.message));await mockSession(p);await p.goto(url,{waitUntil:'domcontentloaded'});await assertHomeLanding(p);
