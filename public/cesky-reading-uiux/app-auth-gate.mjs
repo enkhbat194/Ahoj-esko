@@ -1,5 +1,5 @@
 import {mountCourseAuth,logoutCourse} from './course-auth.mjs?v=sage1';
-import {flushProgress,clearProgressSession} from './course-progress.mjs?v=progress1';
+import {flushProgress,clearProgressSession,progressPhase} from './course-progress.mjs?v=forest17';
 const gate=document.getElementById('ahoj-auth-gate');
 let authorized=false,checking=false,leaving=false;
 async function sessionStatus(){
@@ -37,7 +37,7 @@ async function recheck(){
 }
 window.__ahojLogout=async()=>{
  if(leaving)return;leaving=true;
- try{await Promise.race([Promise.resolve(flushProgress()),new Promise(r=>setTimeout(r,2000))]);clearProgressSession();await logoutCourse()}
+ try{await Promise.race([Promise.resolve(flushProgress()),new Promise(r=>setTimeout(r,2000))]);if(progressPhase()==='local-error')throw Error('LOCAL_STORAGE');await logoutCourse();clearProgressSession()}
  catch{leaving=false;alert('Гарахад алдаа гарлаа. Дахин оролдоно уу.')}
 };
 document.addEventListener('visibilitychange',recheck);

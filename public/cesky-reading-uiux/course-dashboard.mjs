@@ -1,6 +1,6 @@
 import {removeRetiredWhisper} from './retired-model-cleanup.mjs';
 import {openPhonetics} from './private-phonetics.mjs?v=audio3';
-import {flushProgress,progressPhase} from './course-progress.mjs?v=coach1';
+import {flushProgress,progressPhase} from './course-progress.mjs?v=forest17';
 import {loadCourseAudio,courseAudioCoverage} from './lesson-audio-store.mjs?v=3';
 // Read the release marker of the HTML that was actually loaded.
 export function documentVersion(doc){const href=doc?.querySelector('link[href*="forest-home.css?"]')?.getAttribute('href');return href?.match(/forest-home\.css\?v=(forest\d+)/)?.[1]||'unknown'}

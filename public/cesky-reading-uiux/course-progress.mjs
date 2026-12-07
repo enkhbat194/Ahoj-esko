@@ -4,10 +4,12 @@ let uid=null,lessons=Object.create(null),pending=Object.create(null),running=nul
 const choose=mergeReviewProgress;
 const key=u=>'ahoj-course-progress-v1:'+encodeURIComponent(u);
 function notify(){for(const fn of listeners)try{fn(phase)}catch{}}
-function persist(){if(!uid)return;try{localStorage.setItem(key(uid),JSON.stringify({lessons,pending}))}catch{phase='local-error';notify()}}
+function persist(){if(!uid)return false;try{localStorage.setItem(key(uid),JSON.stringify({lessons,pending}));return true}catch{phase='local-error';notify();return false}}
 function readLocal(u){try{const v=JSON.parse(localStorage.getItem(key(u))||'{}');return {lessons:v.lessons||{},pending:v.pending||{}}}catch{return {lessons:{},pending:{}}}}
 export function progressFor(id){return lessons[id]||null}
 export function progressPhase(){return phase}
+export function hasPendingProgress(){return Object.keys(pending).length>0}
+export function progressSessionReady(){return !!uid&&phase!=='loading'&&phase!=='local-error'}
 export function watchProgress(fn){listeners.add(fn);fn(phase);return()=>listeners.delete(fn)}
 function merge(id,r){if(r&&Array.isArray(r.events)&&Number.isInteger(r.total))lessons[id]=choose(lessons[id],r)}
 export async function initProgress(){
@@ -26,11 +28,15 @@ export async function initProgress(){
 export function saveProgress(id,events,total){
  if(!uid||!events.length)return false;
  const record={events:events.map(reviewEvent),total};
- const old=lessons[id],best=choose(old,record);if(old===best)return true;
- lessons[id]=best;pending[id]=choose(pending[id],best);phase='local';persist();notify();void flushProgress();return true;
+ const old=lessons[id],best=choose(old,record);if(old===best)return phase!=='local-error'||persist();
+ const previous=pending[id];
+ lessons[id]=best;pending[id]=choose(pending[id],best);phase='local';
+ if(!persist()){if(old)lessons[id]=old;else delete lessons[id];if(previous)pending[id]=previous;else delete pending[id];phase='local-error';notify();return false;}
+ notify();void flushProgress();return true;
 }
 export function flushProgress(){
- if(!uid||running)return running;
+ if(!uid)return Promise.resolve(false);
+ if(running)return running;
  const account=uid,gen=epoch;
  const task=(async()=>{
   let hadError=false;
@@ -48,10 +54,10 @@ export function flushProgress(){
    }catch{hadError=true;break}
   }
   if(gen!==epoch)return;
-  phase=hadError||Object.keys(pending).length?'local':'saved';persist();notify();
-  return !hadError;
+  phase=hadError||Object.keys(pending).length?'local':'saved';const durable=persist();notify();
+  return !hadError&&durable;
  })();
- running=task;void task.then(ok=>{if(gen!==epoch)return;running=null;if(ok&&Object.keys(pending).length)void flushProgress()},()=>{if(gen===epoch)running=null});return task;
+ running=task;void task.then(ok=>{if(gen!==epoch)return;running=null;if(ok===true&&Object.keys(pending).length)void flushProgress();else if(ok===false&&phase==='local'&&Object.keys(pending).length){/* Retry on next save/online; do not busy-loop on failure. */}},()=>{if(gen===epoch)running=null});return task;
 }
 export function clearProgressSession(){epoch++;uid=null;lessons=Object.create(null);pending=Object.create(null);running=null;phase='idle';notify()}
 if(typeof window!=='undefined'){window.addEventListener('online',()=>void flushProgress());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void flushProgress()})}

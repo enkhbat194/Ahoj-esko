@@ -2532,7 +2532,7 @@
     }
 
   </style>
-  <link rel="stylesheet" href="./forest-home.css?v=forest16" />
+  <link rel="stylesheet" href="./forest-home.css?v=forest17" />
   <link rel="stylesheet" href="./reader-experience.css?v=forest12" />
 </head>
 <body>
@@ -4206,7 +4206,7 @@
           </div>
         `;
 
-        document.getElementById("aiLiveTutor").addEventListener("click",async()=>{try{const m=await import("./gemini-live-tutor.mjs?v=coach1");m.openLiveTutor()}catch{alert("AI дуут багш нээгдсэнгүй.")}});
+        document.getElementById("aiLiveTutor").addEventListener("click",async()=>{try{const m=await import("./gemini-live-tutor.mjs?v=forest17");m.openLiveTutor()}catch{alert("AI дуут багш нээгдсэнгүй.")}});
         const msgBox = document.getElementById("aiMessages");
         msgBox.scrollTop = msgBox.scrollHeight;
 
@@ -4615,7 +4615,7 @@
     }
   </script>
   <!-- Explicit private draft mode; normal routes are unchanged. -->
-  <script type="module" src="./main-lesson-catalog.mjs?v=forest16"></script>
-  <script type="module" src="./app-auth-gate.mjs?v=sage1"></script>
+  <script type="module" src="./main-lesson-catalog.mjs?v=forest17"></script>
+  <script type="module" src="./app-auth-gate.mjs?v=forest17"></script>
 </body>
 </html>
